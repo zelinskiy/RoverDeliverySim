@@ -65,13 +65,13 @@ namespace RoverDeliverySim
         }        
         public void Start() => Status = MissionStatus.Running;        
         public void Pause() => Status = MissionStatus.Paused;
-        public void Cancel() => Status = MissionStatus.Paused;
+        public void Cancel() => Status = MissionStatus.Cancelled;
         public void Abort() => Status = MissionStatus.Failed;
         public void Finish() => Status = MissionStatus.Finished;
 
         public Vector2 TargetNextWaypoint() 
         {
-            if (Seq == Waypoints.Count)
+            if (Seq == Waypoints.Count - 1)
             {
                 throw new InvalidOperationException("Already heading to the last waypoint");
             }

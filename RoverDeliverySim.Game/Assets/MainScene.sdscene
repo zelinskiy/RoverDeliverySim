@@ -76,6 +76,24 @@ Hierarchy:
                         Model: ff5f3f88-f4d1-4b26-ae0c-27d6a56be34d:Models/Buildings/road-crossroad-path
                         Materials: {}
         -   Entity:
+                Id: 124cc0bb-ade3-4b89-bb2f-d7264eddf8e3
+                Name: RoverPOVCamera
+                Components:
+                    4838bab90a9fabe54f4312a9a5a690b0: !TransformComponent
+                        Id: 6019201b-f5df-47f1-bd56-441af22f0daa
+                        Position: {X: -4.217002E-09, Y: 0.3205454, Z: -0.07074955}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    bda4e33be5bbf629d05841a1992bef75: !CameraComponent
+                        Id: 87dcc844-9027-4cd7-bf29-26dfe3278115
+                        Name: RoverPOVCamera
+                        Projection: Perspective
+                        VerticalFieldOfView: 90.0
+                        UseCustomAspectRatio: true
+                        AspectRatio: 1.333333
+                        Slot: 70473741-f794-4f0c-9c2d-91c32f3eff3b
+        -   Entity:
                 Id: 125e521d-89dc-4bbb-aa8f-228fc185d6f8
                 Name: Rover
                 Components:
@@ -86,7 +104,8 @@ Hierarchy:
                         Scale: {X: 1.0, Y: 1.0, Z: 1.0}
                         Children:
                             a9ad407cb0d60d6c5254a42dfa82276f: ref!! 8991e41d-7d83-40c5-9e47-ce92f89637f8
-                            32c11999aeb31be51944553cde2c04f7: ref!! 36883066-2892-431f-a3d3-1ed62c2c909d
+                            7cf2e598e30f3348be296e061b4672a4: ref!! 6019201b-f5df-47f1-bd56-441af22f0daa
+                            15913c05f9334f4f3f1286cb0e926278: ref!! 36883066-2892-431f-a3d3-1ed62c2c909d
                     501ccab78f535cc679dc693bd01f98d4: !ModelComponent
                         Id: ae569d9f-fc04-4746-a3a8-a0ab4ca9f556
                         Model: 8f8ee9bf-c8a2-4630-93f1-e48ad84e9647:Models/Rover
@@ -448,7 +467,7 @@ Hierarchy:
                         Children: {}
                     441a482c7831e90753a74c30ee109f75: !CameraComponent
                         Id: 82702b9c-edcd-4e99-943b-0dd2bfdcbb0e
-                        Name: null
+                        Name: MainCamera
                         Projection: Perspective
                         Slot: 2a651fd0-7ab3-43f0-8de2-d478e7229652
                     2a68af024e1c94425eaa878e68cfaf7c: !RoverDeliverySim.GroundClicker,RoverDeliverySim.Game

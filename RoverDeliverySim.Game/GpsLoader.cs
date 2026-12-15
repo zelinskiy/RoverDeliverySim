@@ -65,14 +65,14 @@ public class GpsLoader : AsyncScript
 
     public override async Task Execute()
     {
-        var elements = await LoadGeoJson("Data/muchobor.map.json");
-        var roads = LoadRoads(elements);
-        LoadBuildings(elements, roads);
+        //var elements = await LoadGeoJson("Data/muchobor.map.json");
+        //var roads = LoadRoads(elements);
+        //LoadBuildings(elements, roads);
 
-        Camera.Transform.Rotation = Quaternion.RotationYawPitchRoll(
-            0.06039264f, -0.51602393f, 0.006604771f
-        );
-        Camera.Transform.Position = new Vector3(200, 150, 375);
+        //Camera.Transform.Rotation = Quaternion.RotationYawPitchRoll(
+        //    0.06039264f, -0.51602393f, 0.006604771f
+        //);
+        //Camera.Transform.Position = new Vector3(200, 150, 375);
 
         while (Game.IsRunning)
         {

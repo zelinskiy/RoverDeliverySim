@@ -32,18 +32,31 @@ public class SaveMapImageScript : AsyncScript
             return;
         }
 
+        // The camera renders only while a capture is in progress. The RenderTexture
+        // keeps its last frame, so reading it later is still valid.
+        var camera = Entity.Get<CameraComponent>();
+        camera.Enabled = false;
+
         while (Game.IsRunning)
         {
             await Script.NextFrame();
 
             if (Input.IsKeyPressed(Keys.F12))
             {
-                // Move over rover?
-                Entity.Transform.Position = _initPosition;
-                await Script.NextFrame();
-                var timestamp = DateTime.Now.ToString("yyyyMMddHHmmssffff");
-                string filePath = Path.Combine(AppContext.BaseDirectory, "local", $"map.{timestamp}.png");
-                GetTileShot(filePath);
+                try
+                {
+                    camera.Enabled = true;
+                    // Move over rover?
+                    Entity.Transform.Position = _initPosition;
+                    await Script.NextFrame();
+                    var timestamp = DateTime.Now.ToString("yyyyMMddHHmmssffff");
+                    string filePath = Path.Combine(AppContext.BaseDirectory, "local", $"map.{timestamp}.png");
+                    GetTileShot(filePath);
+                }
+                finally
+                {
+                    camera.Enabled = false;
+                }
                 continue;
             }
 
@@ -52,6 +65,7 @@ public class SaveMapImageScript : AsyncScript
 
             try
             {
+                camera.Enabled = true;
                 MoveToWebMercatorPos(req.X, req.Y, req.Z);
                 await Script.NextFrame();
                 string filePath = Path.Combine(
@@ -65,7 +79,11 @@ public class SaveMapImageScript : AsyncScript
             catch (Exception ex)
             {
                 // Don't leave the HTTP request hanging
-                req.Result.SetException(ex);    
+                req.Result.SetException(ex);
+            }
+            finally
+            {
+                camera.Enabled = false;
             }
         }
     }

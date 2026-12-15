@@ -49,7 +49,8 @@ public sealed class RtpJpegPacketizer
     public IReadOnlyList<byte[]> Packetize(byte[] jpeg, ulong captureTimeBootUs)
     {
         var parsed = Parse(jpeg);
-        // 90 kHz RTP clock derived from the capture time, so RTP timestamps share its clock.
+        // 90 kHz RTP clock derived from the capture time,
+        // so RTP timestamps share its clock.
         uint timestamp = unchecked((uint)(captureTimeBootUs * 9 / 100));
 
         var packets = new List<byte[]>();

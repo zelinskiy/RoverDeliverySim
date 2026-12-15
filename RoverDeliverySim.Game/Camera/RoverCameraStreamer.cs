@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net.Sockets;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace RoverDeliverySim;
@@ -43,6 +44,20 @@ public class RoverCameraStreamer : AsyncScript
     private uint _frameId;
     private bool _formatLogged;
 
+    // Hand-off to the encoder thread. Only the newest frame is kept: if the worker is busy,
+    // the older frame is dropped so that latency does not accumulate in a queue.
+    private readonly object _handoffLock = new();
+    private readonly Queue<byte[]> _freeBuffers = new();
+    private CapturedFrame? _latest;
+    private readonly SemaphoreSlim _frameReady = new(0);
+    private int _encoded;
+    private int _replaced;
+    private double _encodeMsSum;
+    private double _encodeMsMax;
+    private long _bytesSent;
+    private int _sendErrors;
+    private string _lastSendError;
+
     public override async Task Execute()
     {
         if (RenderTargetAsset == null)
@@ -66,11 +81,11 @@ public class RoverCameraStreamer : AsyncScript
             RingSize = 2;
         }
 
-        using var encoder = new TurboJpegEncoder(JpegQuality);
+        var encoder = new TurboJpegEncoder(JpegQuality);
         var packetizer = new RtpJpegPacketizer(
             ssrc: (uint)Random.Shared.Next(),
             maxPacketBytes: MaxPacketBytes);
-        using var udp = new UdpClient();
+        var udp = new UdpClient();
         if (OperatingSystem.IsWindows())
         {
             // Without this, an ICMP "port unreachable" from a closed receiver makes the
@@ -109,16 +124,14 @@ public class RoverCameraStreamer : AsyncScript
         double readbackMsMax = 0;
         double lagMsSum = 0;
         double lagMsMax = 0;
-        double encodeMsSum = 0;
-        double encodeMsMax = 0;
-        long bytesSent = 0;
-        int sendErrors = 0;
-        string lastSendError = null;
         int skippedCaptures = 0;
         int gameFrames = 0;
         double gameFrameMsMax = 0;
         uint lastFrameId = 0;
         ulong lastCaptureUs = 0;
+
+        using var cts = new CancellationTokenSource();
+        var worker = Task.Run(() => EncodeLoop(encoder, packetizer, udp, cts.Token));
 
         try
         {
@@ -170,31 +183,13 @@ public class RoverCameraStreamer : AsyncScript
                     }
 
                     FrameCaptured?.Invoke(frame);
-
-                    var t1 = Stopwatch.GetTimestamp();
-                    try
-                    {
-                        byte[] jpeg = encoder.Encode(frame);
-                        foreach (var packet in packetizer.Packetize(jpeg: jpeg, captureTimeBootUs: frame.CaptureTimeBootUs))
-                        {
-                            udp.Send(packet, packet.Length);
-                            bytesSent += packet.Length;
-                        }
-                    }
-                    catch (Exception ex) when (ex is SocketException or NotSupportedException or FormatException)
-                    {
-                        sendErrors++;
-                        lastSendError = ex.Message;
-                    }
-                    double encodeMs = Stopwatch.GetElapsedTime(t1).TotalMilliseconds;
+                    Submit(frame);
 
                     statsFrames++;
                     readbackMsSum += readbackMs;
                     readbackMsMax = Math.Max(readbackMsMax, readbackMs);
                     lagMsSum += lagMs;
                     lagMsMax = Math.Max(lagMsMax, lagMs);
-                    encodeMsSum += encodeMs;
-                    encodeMsMax = Math.Max(encodeMsMax, encodeMs);
                     lastFrameId = frame.FrameId;
                     lastCaptureUs = frame.CaptureTimeBootUs;
                 }
@@ -231,31 +226,119 @@ public class RoverCameraStreamer : AsyncScript
                     {
                         double fps = statsFrames / elapsed;
                         double n = Math.Max(statsFrames, 1);
+                        int encoded, replaced, sendErrors;
+                        double encodeMsSum, encodeMsMax;
+                        long bytesSent;
+                        string lastSendError;
+                        lock (_handoffLock)
+                        {
+                            encoded = _encoded;
+                            replaced = _replaced;
+                            encodeMsSum = _encodeMsSum;
+                            encodeMsMax = _encodeMsMax;
+                            bytesSent = _bytesSent;
+                            sendErrors = _sendErrors;
+                            lastSendError = _lastSendError;
+                            _encoded = _replaced = _sendErrors = 0;
+                            _encodeMsSum = _encodeMsMax = 0;
+                            _bytesSent = 0;
+                        }
                         Log.Info($"RoverCameraStreamer: {fps:0.#} fps, " +
                                  $"map avg {readbackMsSum / n:0.##} ms, max {readbackMsMax:0.##} ms, " +
                                  $"ring lag avg {lagMsSum / n:0.#} ms, max {lagMsMax:0.#} ms, " +
-                                 $"encode+send avg {encodeMsSum / n:0.##} ms, max {encodeMsMax:0.##} ms, " +
+                                 $"encode+send (thread) avg {encodeMsSum / Math.Max(encoded, 1):0.##} ms, max {encodeMsMax:0.##} ms, " +
                                  $"{bytesSent * 8 / elapsed / 1e6:0.##} Mbit/s, " +
                                  $"game {gameFrames / elapsed:0.#} fps, frame max {gameFrameMsMax:0.#} ms, " +
-                                 $"skipped {skippedCaptures}, last frame id={lastFrameId} t={lastCaptureUs} us");
+                                 $"skipped {skippedCaptures}, dropped by encoder {replaced}, last frame id={lastFrameId} t={lastCaptureUs} us");
                         if (sendErrors > 0)
                             Log.Warning($"RoverCameraStreamer: {sendErrors} send errors, last: {lastSendError}");
                         statsStart = Stopwatch.GetTimestamp();
                         statsFrames = 0;
                         gameFrames = 0;
-                        bytesSent = 0;
-                        sendErrors = 0;
                         skippedCaptures = 0;
-                        readbackMsSum = readbackMsMax = lagMsSum = lagMsMax = 0;
-                        encodeMsSum = encodeMsMax = gameFrameMsMax = 0;
+                        readbackMsSum = readbackMsMax = lagMsSum = lagMsMax = gameFrameMsMax = 0;
                     }
                 }
             }
         }
         finally
         {
+            cts.Cancel();
+            await worker;
+            udp.Dispose();
+            encoder.Dispose();
             foreach (var texture in staging)
                 texture.Dispose();
+        }
+    }
+
+    private void Submit(CapturedFrame frame)
+    {
+        lock (_handoffLock)
+        {
+            byte[] copy = _freeBuffers.Count > 0 ? _freeBuffers.Dequeue() : new byte[frame.Pixels.Length];
+            System.Buffer.BlockCopy(frame.Pixels, 0, copy, 0, frame.Pixels.Length);
+            if (_latest is { } old)
+            {
+                _freeBuffers.Enqueue(old.Pixels);
+                _replaced++;
+            }
+            _latest = frame with { Pixels = copy };
+        }
+        _frameReady.Release();
+    }
+
+    private async Task EncodeLoop(TurboJpegEncoder encoder, RtpJpegPacketizer packetizer, UdpClient udp, CancellationToken ct)
+    {
+        try
+        {
+            while (true)
+            {
+                await _frameReady.WaitAsync(ct);
+                CapturedFrame frame;
+                lock (_handoffLock)
+                {
+                    if (_latest is not { } latest)
+                        continue;
+                    frame = latest;
+                    _latest = null;
+                }
+
+                var t0 = Stopwatch.GetTimestamp();
+                long sent = 0;
+                string error = null;
+                try
+                {
+                    byte[] jpeg = encoder.Encode(frame);
+                    foreach (var packet in packetizer.Packetize(jpeg: jpeg, captureTimeBootUs: frame.CaptureTimeBootUs))
+                    {
+                        udp.Send(packet, packet.Length);
+                        sent += packet.Length;
+                    }
+                }
+                catch (Exception ex) when (ex is SocketException or NotSupportedException or FormatException)
+                {
+                    error = ex.Message;
+                }
+                double ms = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+
+                lock (_handoffLock)
+                {
+                    _freeBuffers.Enqueue(frame.Pixels);
+                    _encoded++;
+                    _encodeMsSum += ms;
+                    _encodeMsMax = Math.Max(_encodeMsMax, ms);
+                    _bytesSent += sent;
+                    if (error != null)
+                    {
+                        _sendErrors++;
+                        _lastSendError = error;
+                    }
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
         }
     }
 }

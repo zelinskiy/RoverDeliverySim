@@ -99,6 +99,10 @@ Hierarchy:
                         RenderTargetAsset: 321fd0a7-0027-487f-b2ee-f69e0807554b:Models/Textures/RoverCameraRenderTexture
                         TargetFps: 15
                         StatsIntervalSeconds: 1.0
+                        RemoteHost: 127.0.0.1
+                        RemotePort: 5602
+                        JpegQuality: 75
+                        MaxPacketBytes: 1400
         -   Entity:
                 Id: 125e521d-89dc-4bbb-aa8f-228fc185d6f8
                 Name: Rover
@@ -514,6 +518,11 @@ Hierarchy:
                         Children: {}
                     4719c8f90eb454ba783fb1969d0f7d3b: !RoverDeliverySim.FpsLogger,RoverDeliverySim.Game
                         Id: 1579da64-97af-434d-9492-b2393e4a9844
+                    94812e213744515d60587c61d2ba26b7: !RoverDeliverySim.GroundClicker,RoverDeliverySim.Game
+                        Id: 79daf73a-1d3e-4dce-afec-59c9a0edd725
+                        Camera: ref!! 82702b9c-edcd-4e99-943b-0dd2bfdcbb0e
+                        MouseClickSphere: ref!! fac5244a-aa86-4c83-897a-ab1e895ab459
+                        Rover: ref!! 125e521d-89dc-4bbb-aa8f-228fc185d6f8
         -   Entity:
                 Id: ddcfa817-d170-4991-8257-5292ceda03f1
                 Name: MapViewCamera

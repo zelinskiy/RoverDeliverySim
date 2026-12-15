@@ -162,9 +162,9 @@ SharedRenderers:
         OpaqueRenderStage: ref!! df5b5560-5b18-457e-a450-c654b9babd12
         TransparentRenderStage: ref!! 199998d2-a19d-4bf9-8cc7-375dc3942f6d
         ShadowMapRenderStages:
-            2323a99a8a983e182f318e55604659b0: ref!! a012fed8-6c30-454b-bb23-22a7e80ea321
-            61b557b74893400898c007d5ece5e87f: ref!! 9a58edc9-0a55-4853-97a5-b6b4ce1c9628
-            5c382f66ee524c498d26d9aaf19fc9c3: ref!! bc16da3a-e390-457d-abdb-7d3ddc3d602f
+            5c382f66ee524c498d26d9aaf19fc9c3: ~(Deleted)
+            2323a99a8a983e182f318e55604659b0: ~(Deleted)
+            61b557b74893400898c007d5ece5e87f: ~(Deleted)
         GBufferRenderStage: ref!! 5de1077f-811d-40b7-8816-addc7a9db3f4
         PostEffects: null
         LightShafts: null

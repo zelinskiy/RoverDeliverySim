@@ -69,10 +69,14 @@ public class RoverCameraStreamer : AsyncScript
             gameFrameMsMax = Math.Max(gameFrameMsMax, Game.UpdateTime.Elapsed.TotalMilliseconds);
 
             var now = Game.UpdateTime.Total;
-            if (now < nextCapture)
+            // Half-frame tolerance: when the game frame interval is about equal to the period,
+            // a strict comparison fails by microseconds and skips every other frame.
+            if (now + Game.UpdateTime.Elapsed / 2 < nextCapture)
                 continue;
+            nextCapture += period;
             // Don't try to catch up after a stall: schedule from now.
-            nextCapture = now + period;
+            if (nextCapture < now)
+                nextCapture = now + period;
 
             var t0 = Stopwatch.GetTimestamp();
             // Synchronous GPU->CPU readback: simple, but stalls the pipeline.

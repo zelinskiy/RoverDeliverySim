@@ -19,6 +19,7 @@ Hierarchy:
         - ref!! 507b2137-ed8b-4a41-9d04-cf93bd62f29e
         - ref!! 71677f62-7d5d-4ec1-9d5d-ab26722bfd54
         - ref!! 288c34e1-5199-4d84-a6f1-197961a0757b
+        - ref!! d089b5a6-011b-40d4-b076-83d68e91c561
     Parts:
         -   Entity:
                 Id: 0353d0ee-edb8-4066-9d71-b77cb03135aa
@@ -93,6 +94,11 @@ Hierarchy:
                         UseCustomAspectRatio: true
                         AspectRatio: 1.333333
                         Slot: 70473741-f794-4f0c-9c2d-91c32f3eff3b
+                    62f3d4e5797c034bd08f68685fbf4a02: !RoverDeliverySim.RoverCameraStreamer,RoverDeliverySim.Game
+                        Id: c31f64ec-6520-4665-966e-8687de92b23d
+                        RenderTargetAsset: 321fd0a7-0027-487f-b2ee-f69e0807554b:Models/Textures/RoverCameraRenderTexture
+                        TargetFps: 15
+                        StatsIntervalSeconds: 1.0
         -   Entity:
                 Id: 125e521d-89dc-4bbb-aa8f-228fc185d6f8
                 Name: Rover
@@ -496,6 +502,18 @@ Hierarchy:
                         Children:
                             2628b87dda91ae74e95a340d9ac2cde0: ref!! c69eb815-6d97-4d6a-ac10-3165a8613175
                             66e125b205e4eb6c3c678c04ce18971f: ref!! 0b16f212-f41c-4d93-97cd-7fd3297dd1be
+        -   Entity:
+                Id: d089b5a6-011b-40d4-b076-83d68e91c561
+                Name: Tests
+                Components:
+                    167a3317a0f529c5ec089f22f3af255c: !TransformComponent
+                        Id: e03270a5-c385-4f6b-b6b1-2ae2bc003f6c
+                        Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    4719c8f90eb454ba783fb1969d0f7d3b: !RoverDeliverySim.FpsLogger,RoverDeliverySim.Game
+                        Id: 1579da64-97af-434d-9492-b2393e4a9844
         -   Entity:
                 Id: ddcfa817-d170-4991-8257-5292ceda03f1
                 Name: MapViewCamera

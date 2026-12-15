@@ -47,7 +47,7 @@ public class RoverController : SyncScript
     public Vector2? TargetPosition { get; set; } = null;
     [DataMemberIgnore]
     public Vector2 HomePosition { get; set; }
-    public RoverMode Mode { get; private set; } = RoverMode.Hold;
+    public RoverMode Mode { get; set; } = RoverMode.Hold;
 
     public override void Start()
     {
@@ -69,6 +69,11 @@ public class RoverController : SyncScript
 
     public override void Update()
     {
+        bool arrowPressed = Input.IsKeyDown(Keys.Up) || Input.IsKeyDown(Keys.Down)
+            || Input.IsKeyDown(Keys.Left) || Input.IsKeyDown(Keys.Right);
+        if (Input.HasKeyboard && arrowPressed)
+            Mode = RoverMode.Manual;
+
         switch (Mode)
         {
             case RoverMode.Hold:
@@ -249,10 +254,10 @@ public class RoverController : SyncScript
         float moveInput = 0.0f;
         float turnInput = 0.0f;
 
-        if (Input.IsKeyDown(Keys.W)) moveInput += 1.0f;
-        if (Input.IsKeyDown(Keys.S)) moveInput -= 1.0f;
-        if (Input.IsKeyDown(Keys.A)) turnInput += 1.0f;
-        if (Input.IsKeyDown(Keys.D)) turnInput -= 1.0f;
+        if (Input.IsKeyDown(Keys.Up)) moveInput += 1.0f;
+        if (Input.IsKeyDown(Keys.Down)) moveInput -= 1.0f;
+        if (Input.IsKeyDown(Keys.Left)) turnInput += 1.0f;
+        if (Input.IsKeyDown(Keys.Right)) turnInput -= 1.0f;
 
         if (_rigidBody != null)
         {

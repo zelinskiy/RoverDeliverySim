@@ -6,6 +6,7 @@ namespace RoverDeliverySim
 {
     public class GroundClicker : SyncScript
     {
+        public bool Enabled = true;
         public CameraComponent Camera;
         public Entity MouseClickSphere { get; set; }
         public Entity Rover { get; set; }
@@ -19,10 +20,10 @@ namespace RoverDeliverySim
 
         public override void Update()
         {
-            bool canClick = RoverController.Mode == RoverController.RoverMode.Guided;
-            bool clicked = Input.HasMouse && Input.IsMouseButtonPressed(MouseButton.Left);
-            if (canClick && clicked)
+            bool clicked = Enabled && Input.HasMouse && Input.IsMouseButtonPressed(MouseButton.Left);
+            if (clicked)
             {
+                RoverController.Mode = RoverController.RoverMode.Guided;
                 Vector2 mousePos = Input.MousePosition;
                 Ray ray = ScreenToWorldRay(mousePos, Camera);
                 Plane groundPlane = new Plane(Vector3.Zero, Vector3.UnitY);

@@ -126,6 +126,7 @@ Hierarchy:
                         TurnSpeed: 3.0
                         NavNetwork: ref!! 507b2137-ed8b-4a41-9d04-cf93bd62f29e
                         MissionWaypointTemplate: null
+                        Mode: Hold
                     feccb45ae0047ebd110ef237a98adc3a: !RigidbodyComponent
                         Id: a0e1f282-d754-462a-91c3-8583050d2c3d
                         CanSleep: false
@@ -482,6 +483,7 @@ Hierarchy:
                         Slot: 2a651fd0-7ab3-43f0-8de2-d478e7229652
                     2a68af024e1c94425eaa878e68cfaf7c: !RoverDeliverySim.GroundClicker,RoverDeliverySim.Game
                         Id: 3032e2b1-26a8-461e-afce-bbe5427df5b1
+                        Enabled: true
                         Camera: ref!! 82702b9c-edcd-4e99-943b-0dd2bfdcbb0e
                         MouseClickSphere: ref!! fac5244a-aa86-4c83-897a-ab1e895ab459
                         Rover: ref!! 125e521d-89dc-4bbb-aa8f-228fc185d6f8
@@ -520,6 +522,7 @@ Hierarchy:
                         Id: 1579da64-97af-434d-9492-b2393e4a9844
                     94812e213744515d60587c61d2ba26b7: !RoverDeliverySim.GroundClicker,RoverDeliverySim.Game
                         Id: 79daf73a-1d3e-4dce-afec-59c9a0edd725
+                        Enabled: true
                         Camera: ref!! 82702b9c-edcd-4e99-943b-0dd2bfdcbb0e
                         MouseClickSphere: ref!! fac5244a-aa86-4c83-897a-ab1e895ab459
                         Rover: ref!! 125e521d-89dc-4bbb-aa8f-228fc185d6f8

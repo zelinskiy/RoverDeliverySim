@@ -87,20 +87,20 @@ public class BasicCameraController : SyncScript
 
             if (Input.HasKeyboard)
             {
-                if (Input.IsKeyDown(Keys.W) || Input.IsKeyDown(Keys.Up))
+                if (Input.IsKeyDown(Keys.W))
                 {
                     dir.Z += 1;
                 }
-                if (Input.IsKeyDown(Keys.S) || Input.IsKeyDown(Keys.Down))
+                if (Input.IsKeyDown(Keys.S))
                 {
                     dir.Z -= 1;
                 }
 
-                if (Input.IsKeyDown(Keys.A) || Input.IsKeyDown(Keys.Left))
+                if (Input.IsKeyDown(Keys.A))
                 {
                     dir.X -= 1;
                 }
-                if (Input.IsKeyDown(Keys.D) || Input.IsKeyDown(Keys.Right))
+                if (Input.IsKeyDown(Keys.D))
                 {
                     dir.X += 1;
                 }

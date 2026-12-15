@@ -103,6 +103,7 @@ Hierarchy:
                         RemotePort: 5602
                         JpegQuality: 75
                         MaxPacketBytes: 1400
+                        RingSize: 3
         -   Entity:
                 Id: 125e521d-89dc-4bbb-aa8f-228fc185d6f8
                 Name: Rover

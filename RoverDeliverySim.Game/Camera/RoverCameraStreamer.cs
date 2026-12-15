@@ -1,6 +1,7 @@
 using Stride.Engine;
 using Stride.Graphics;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net.Sockets;
 using System.Threading.Tasks;
@@ -10,7 +11,8 @@ namespace RoverDeliverySim;
 /// <summary>
 /// A frame read back from the rover camera RenderTexture.
 /// Pixels are raw bytes as returned by the GPU (see <see cref="Format"/>),
-/// row-major, no padding.
+/// row-major, no padding. The buffer is reused for the next frame, so consumers
+/// must finish with it (or copy it) before returning from the handler.
 /// </summary>
 public readonly record struct CapturedFrame(
     byte[] Pixels,
@@ -30,9 +32,13 @@ public class RoverCameraStreamer : AsyncScript
     public int RemotePort = 5602;
     public int JpegQuality = 75;
     public int MaxPacketBytes = 1400;
+    // Number of staging textures. More slots tolerate a slower GPU but allow more frames in flight.
+    public int RingSize = 3;
 
     /// <summary>Raised on the game thread for every captured frame.</summary>
     public event Action<CapturedFrame> FrameCaptured;
+
+    private readonly record struct PendingCopy(int Slot, ulong CaptureTimeBootUs, long IssuedTimestamp);
 
     private uint _frameId;
     private bool _formatLogged;
@@ -54,6 +60,11 @@ public class RoverCameraStreamer : AsyncScript
             Log.Warning("RoverCameraStreamer: TargetFps trimmed to 30 FPS.");
             TargetFps = 30;
         }
+        if (RingSize < 2)
+        {
+            Log.Warning("RoverCameraStreamer: RingSize raised to 2.");
+            RingSize = 2;
+        }
 
         using var encoder = new TurboJpegEncoder(JpegQuality);
         var packetizer = new RtpJpegPacketizer(
@@ -68,7 +79,25 @@ public class RoverCameraStreamer : AsyncScript
         }
         udp.Connect(RemoteHost, RemotePort);
         Log.Info($"RoverCameraStreamer: sending RTP/JPEG to {RemoteHost}:{RemotePort}, " +
-                 $"quality {JpegQuality}, max packet {MaxPacketBytes} bytes.");
+                 $"quality {JpegQuality}, max packet {MaxPacketBytes} bytes, ring {RingSize}.");
+
+        var commandList = Game.GraphicsContext.CommandList;
+        int width = RenderTargetAsset.Width;
+        int height = RenderTargetAsset.Height;
+        var format = RenderTargetAsset.Format;
+
+        // The copy is issued on one game frame and read on a later one with doNotWait,
+        // so the game thread never blocks until the GPU finishes the frame.
+        var staging = new Texture[RingSize];
+        var freeSlots = new Queue<int>();
+        for (int i = 0; i < RingSize; i++)
+        {
+            staging[i] = RenderTargetAsset.ToStaging();
+            freeSlots.Enqueue(i);
+        }
+        var pending = new Queue<PendingCopy>();
+        // One blocking readback at startup, only to learn the buffer size for this pixel format.
+        var readBuffer = new byte[RenderTargetAsset.GetData<byte>(commandList).Length];
 
         var period = TimeSpan.FromSeconds(1.0 / TargetFps);
         var nextCapture = Game.UpdateTime.Total;
@@ -78,102 +107,155 @@ public class RoverCameraStreamer : AsyncScript
         int statsFrames = 0;
         double readbackMsSum = 0;
         double readbackMsMax = 0;
+        double lagMsSum = 0;
+        double lagMsMax = 0;
         double encodeMsSum = 0;
         double encodeMsMax = 0;
         long bytesSent = 0;
         int sendErrors = 0;
         string lastSendError = null;
+        int skippedCaptures = 0;
         int gameFrames = 0;
         double gameFrameMsMax = 0;
+        uint lastFrameId = 0;
+        ulong lastCaptureUs = 0;
 
-        while (Game.IsRunning)
+        try
         {
-            await Script.NextFrame();
-
-            gameFrames++;
-            gameFrameMsMax = Math.Max(gameFrameMsMax, Game.UpdateTime.Elapsed.TotalMilliseconds);
-
-            var now = Game.UpdateTime.Total;
-            // Half-frame tolerance: when the game frame interval is about equal to the period,
-            // a strict comparison fails by microseconds and skips every other frame.
-            if (now + Game.UpdateTime.Elapsed / 2 < nextCapture)
-                continue;
-            nextCapture += period;
-            // Don't try to catch up after a stall: schedule from now.
-            if (nextCapture < now)
-                nextCapture = now + period;
-
-            var t0 = Stopwatch.GetTimestamp();
-            // Synchronous GPU->CPU readback: simple, but stalls the pipeline.
-            // Its cost is exactly what the stats below measure.
-            byte[] pixels = RenderTargetAsset.GetData<byte>(Game.GraphicsContext.CommandList);
-            double readbackMs = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
-
-            var frame = new CapturedFrame(
-                Pixels: pixels,
-                Width: RenderTargetAsset.Width,
-                Height: RenderTargetAsset.Height,
-                Format: RenderTargetAsset.Format,
-                CaptureTimeBootUs: (ulong)(now.Ticks / 10),
-                FrameId: _frameId++);
-
-            if (!_formatLogged)
+            while (Game.IsRunning)
             {
-                _formatLogged = true;
-                double ratio = pixels.Length / (frame.Width * frame.Height);
-                Log.Info($"RoverCameraStreamer: texture {frame.Width}x{frame.Height}, " +
-                         $"format={frame.Format}, bytes={pixels.Length}, " +
-                         $"expected bytes/pixel={ratio:0.##}");
-            }
+                await Script.NextFrame();
 
-            FrameCaptured?.Invoke(frame);
+                gameFrames++;
+                gameFrameMsMax = Math.Max(gameFrameMsMax, Game.UpdateTime.Elapsed.TotalMilliseconds);
 
-            var t1 = Stopwatch.GetTimestamp();
-            try
-            {
-                byte[] jpeg = encoder.Encode(frame);
-                foreach (var packet in packetizer.Packetize(jpeg: jpeg, captureTimeBootUs: frame.CaptureTimeBootUs))
+                var now = Game.UpdateTime.Total;
+
+                while (pending.Count > 0)
                 {
-                    udp.Send(packet, packet.Length);
-                    bytesSent += packet.Length;
+                    var copy = pending.Peek();
+
+                    var t0 = Stopwatch.GetTimestamp();
+                    // The staging texture is passed as its own source, so no new copy is issued here.
+                    bool ready = staging[copy.Slot].GetData<byte>(
+                        commandList: commandList,
+                        stagingTexture: staging[copy.Slot],
+                        toData: readBuffer,
+                        arrayIndex: 0,
+                        mipLevel: 0,
+                        doNotWait: true);
+                    if (!ready)
+                        break;
+                    double readbackMs = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+                    double lagMs = Stopwatch.GetElapsedTime(copy.IssuedTimestamp).TotalMilliseconds;
+
+                    pending.Dequeue();
+                    freeSlots.Enqueue(copy.Slot);
+
+                    var frame = new CapturedFrame(
+                        Pixels: readBuffer,
+                        Width: width,
+                        Height: height,
+                        Format: format,
+                        CaptureTimeBootUs: copy.CaptureTimeBootUs,
+                        FrameId: _frameId++);
+
+                    if (!_formatLogged)
+                    {
+                        _formatLogged = true;
+                        double ratio = readBuffer.Length / (width * height);
+                        Log.Info($"RoverCameraStreamer: texture {width}x{height}, " +
+                                 $"format={format}, bytes={readBuffer.Length}, " +
+                                 $"expected bytes/pixel={ratio:0.##}");
+                    }
+
+                    FrameCaptured?.Invoke(frame);
+
+                    var t1 = Stopwatch.GetTimestamp();
+                    try
+                    {
+                        byte[] jpeg = encoder.Encode(frame);
+                        foreach (var packet in packetizer.Packetize(jpeg: jpeg, captureTimeBootUs: frame.CaptureTimeBootUs))
+                        {
+                            udp.Send(packet, packet.Length);
+                            bytesSent += packet.Length;
+                        }
+                    }
+                    catch (Exception ex) when (ex is SocketException or NotSupportedException or FormatException)
+                    {
+                        sendErrors++;
+                        lastSendError = ex.Message;
+                    }
+                    double encodeMs = Stopwatch.GetElapsedTime(t1).TotalMilliseconds;
+
+                    statsFrames++;
+                    readbackMsSum += readbackMs;
+                    readbackMsMax = Math.Max(readbackMsMax, readbackMs);
+                    lagMsSum += lagMs;
+                    lagMsMax = Math.Max(lagMsMax, lagMs);
+                    encodeMsSum += encodeMs;
+                    encodeMsMax = Math.Max(encodeMsMax, encodeMs);
+                    lastFrameId = frame.FrameId;
+                    lastCaptureUs = frame.CaptureTimeBootUs;
+                }
+
+                // Half-frame tolerance: when the game frame interval is about equal to the period,
+                // a strict comparison fails by microseconds and skips every other frame.
+                if (now + Game.UpdateTime.Elapsed / 2 >= nextCapture)
+                {
+                    nextCapture += period;
+                    // Don't try to catch up after a stall: schedule from now.
+                    if (nextCapture < now)
+                        nextCapture = now + period;
+
+                    if (freeSlots.Count > 0)
+                    {
+                        int slot = freeSlots.Dequeue();
+                        commandList.Copy(RenderTargetAsset, staging[slot]);
+                        pending.Enqueue(new PendingCopy(
+                            Slot: slot,
+                            CaptureTimeBootUs: (ulong)(now.Ticks / 10),
+                            IssuedTimestamp: Stopwatch.GetTimestamp()));
+                    }
+                    else
+                    {
+                        // The GPU is more than RingSize captures behind: drop this one instead of waiting.
+                        skippedCaptures++;
+                    }
+                }
+
+                if (StatsIntervalSeconds > 0)
+                {
+                    double elapsed = Stopwatch.GetElapsedTime(statsStart).TotalSeconds;
+                    if (elapsed >= StatsIntervalSeconds)
+                    {
+                        double fps = statsFrames / elapsed;
+                        double n = Math.Max(statsFrames, 1);
+                        Log.Info($"RoverCameraStreamer: {fps:0.#} fps, " +
+                                 $"map avg {readbackMsSum / n:0.##} ms, max {readbackMsMax:0.##} ms, " +
+                                 $"ring lag avg {lagMsSum / n:0.#} ms, max {lagMsMax:0.#} ms, " +
+                                 $"encode+send avg {encodeMsSum / n:0.##} ms, max {encodeMsMax:0.##} ms, " +
+                                 $"{bytesSent * 8 / elapsed / 1e6:0.##} Mbit/s, " +
+                                 $"game {gameFrames / elapsed:0.#} fps, frame max {gameFrameMsMax:0.#} ms, " +
+                                 $"skipped {skippedCaptures}, last frame id={lastFrameId} t={lastCaptureUs} us");
+                        if (sendErrors > 0)
+                            Log.Warning($"RoverCameraStreamer: {sendErrors} send errors, last: {lastSendError}");
+                        statsStart = Stopwatch.GetTimestamp();
+                        statsFrames = 0;
+                        gameFrames = 0;
+                        bytesSent = 0;
+                        sendErrors = 0;
+                        skippedCaptures = 0;
+                        readbackMsSum = readbackMsMax = lagMsSum = lagMsMax = 0;
+                        encodeMsSum = encodeMsMax = gameFrameMsMax = 0;
+                    }
                 }
             }
-            catch (Exception ex) when (ex is SocketException or NotSupportedException or FormatException)
-            {
-                sendErrors++;
-                lastSendError = ex.Message;
-            }
-            double encodeMs = Stopwatch.GetElapsedTime(t1).TotalMilliseconds;
-
-            statsFrames++;
-            readbackMsSum += readbackMs;
-            readbackMsMax = Math.Max(readbackMsMax, readbackMs);
-            encodeMsSum += encodeMs;
-            encodeMsMax = Math.Max(encodeMsMax, encodeMs);
-
-            if (StatsIntervalSeconds > 0)
-            {
-                double elapsed = Stopwatch.GetElapsedTime(statsStart).TotalSeconds;
-                if (elapsed >= StatsIntervalSeconds)
-                {
-                    double readback_avg = readbackMsSum / statsFrames;
-                    double fps = statsFrames / elapsed;
-                    Log.Info($"RoverCameraStreamer: {fps:0.#} fps, " +
-                             $"readback avg {readback_avg:0.##} ms, max {readbackMsMax:0.##} ms, " +
-                             $"encode+send avg {encodeMsSum / statsFrames:0.##} ms, max {encodeMsMax:0.##} ms, " +
-                             $"{bytesSent * 8 / elapsed / 1e6:0.##} Mbit/s, " +
-                             $"game {gameFrames / elapsed:0.#} fps, frame max {gameFrameMsMax:0.#} ms, " +
-                             $"last frame id={frame.FrameId} t={frame.CaptureTimeBootUs} us");
-                    if (sendErrors > 0)
-                        Log.Warning($"RoverCameraStreamer: {sendErrors} send errors, last: {lastSendError}");
-                    statsStart = Stopwatch.GetTimestamp();
-                    statsFrames = 0;
-                    gameFrames = 0;
-                    bytesSent = 0;
-                    sendErrors = 0;
-                    readbackMsSum = readbackMsMax = encodeMsSum = encodeMsMax = gameFrameMsMax = 0;
-                }
-            }
+        }
+        finally
+        {
+            foreach (var texture in staging)
+                texture.Dispose();
         }
     }
 }

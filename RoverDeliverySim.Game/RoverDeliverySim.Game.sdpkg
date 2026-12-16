@@ -12,3 +12,4 @@ ResourceFolders:
     - !dir Resources
 RootAssets:
     - a02651e2-abce-4042-8600-8b53d40f4d1c:/RoverDeliverySim/Models/Textures/RenderTexture
+    - d2473ede-8ab2-4bb3-ab66-53b7eae39988:/RoverDeliverySim/MainScene

@@ -1,5 +1,0 @@
-#EXTM3U
-#EXTVLCOPT:network-caching=0
-#EXTVLCOPT:live-caching=0
-#EXTVLCOPT:clock-jitter=0
-camera.sdp

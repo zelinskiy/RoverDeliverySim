@@ -20,6 +20,7 @@
     <PackageReference Include="Stride.Particles" Version="4.4.1" />
     <PackageReference Include="Stride.UI" Version="4.4.1" />
     <PackageReference Include="Stride.AssetCompiler" Version="4.4.1" IncludeAssets="build;buildTransitive" />
+    <PackageReference Include="TurboJpegWrapper" Version="1.5.2" />
   </ItemGroup>
 
   <ItemGroup>

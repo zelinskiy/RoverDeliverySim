@@ -10,6 +10,9 @@ Cameras:
     1cd5d11a5b07ffce04bdec2ac58653aa*:
         Id: aa64ca60-45ba-479a-9a64-0944ddf82284
         Name: MapView
+    a583b88b9362ca8895fb83b9a4aec1ec*:
+        Id: 70473741-f794-4f0c-9c2d-91c32f3eff3b
+        Name: RoverCameraView
 RenderStages:
     47116750c1a5d449b4ad3625f71439b3:
         Id: df5b5560-5b18-457e-a450-c654b9babd12
@@ -159,9 +162,9 @@ SharedRenderers:
         OpaqueRenderStage: ref!! df5b5560-5b18-457e-a450-c654b9babd12
         TransparentRenderStage: ref!! 199998d2-a19d-4bf9-8cc7-375dc3942f6d
         ShadowMapRenderStages:
-            2323a99a8a983e182f318e55604659b0: ref!! a012fed8-6c30-454b-bb23-22a7e80ea321
-            61b557b74893400898c007d5ece5e87f: ref!! 9a58edc9-0a55-4853-97a5-b6b4ce1c9628
-            5c382f66ee524c498d26d9aaf19fc9c3: ref!! bc16da3a-e390-457d-abdb-7d3ddc3d602f
+            5c382f66ee524c498d26d9aaf19fc9c3: ~(Deleted)
+            2323a99a8a983e182f318e55604659b0: ~(Deleted)
+            61b557b74893400898c007d5ece5e87f: ~(Deleted)
         GBufferRenderStage: ref!! 5de1077f-811d-40b7-8816-addc7a9db3f4
         PostEffects: null
         LightShafts: null
@@ -230,8 +233,16 @@ Game: !Stride.Rendering.Compositing.SceneCameraRenderer,Stride.Engine
                     Camera: ref!! aa64ca60-45ba-479a-9a64-0944ddf82284
                     Child: !Stride.Rendering.Compositing.ForwardRenderer,Stride.Engine ref!! 1e9fcca1-d51e-4f74-94ea-cbf1bed9c865
                     RenderMask: All
-            6bfb66393ff096bb250849c8abb1f3f5*: !Stride.Rendering.Compositing.ForwardRenderer,Stride.Engine ref!! 7c5bbbf7-5b6e-4a45-8759-9fb39343791b
+            6bfb66393ff096bb250849c8abb1f3f5*: !Stride.Rendering.Compositing.RenderTextureSceneRenderer,Stride.Rendering
+                Id: cdf3f622-6ef2-4758-9044-744f354aab00
+                RenderTexture: 321fd0a7-0027-487f-b2ee-f69e0807554b:Models/Textures/RoverCameraRenderTexture
+                Child: !Stride.Rendering.Compositing.SceneCameraRenderer,Stride.Engine
+                    Id: 2a63293a-6fb4-447e-bb7c-01baf6b3074f
+                    Camera: ref!! 70473741-f794-4f0c-9c2d-91c32f3eff3b
+                    Child: !Stride.Rendering.Compositing.ForwardRenderer,Stride.Engine ref!! 1e9fcca1-d51e-4f74-94ea-cbf1bed9c865
+                    RenderMask: All
             c184a8f93954b6aa2268b575bbf0ba96*: !Stride.Rendering.Compositing.DebugRenderer,Stride.Rendering ref!! 8ee306ed-c9d3-4231-8c44-60347abd9dba
+            2d4bb3c5052e40de1bec025ee519236a*: !Stride.Rendering.Compositing.ForwardRenderer,Stride.Engine ref!! 7c5bbbf7-5b6e-4a45-8759-9fb39343791b
             01d338078e9b21121ead0868932613dd: ~(Deleted)
             d39c5ddbf8b7d5ca02bafb6496b1cc3c: ~(Deleted)
     RenderMask: All

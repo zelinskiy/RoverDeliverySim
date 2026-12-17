@@ -99,10 +99,13 @@ Hierarchy:
                         RenderTargetAsset: 321fd0a7-0027-487f-b2ee-f69e0807554b:Models/Textures/RoverCameraRenderTexture
                         TargetFps: 15
                         StatsIntervalSeconds: 1.0
+                        UdpEnabled: false
                         RemoteHost: 127.0.0.1
                         RemotePort: 5602
-                        JpegQuality: 75
                         MaxPacketBytes: 1400
+                        HyperVEnabled: true
+                        HyperVVmId: 92005e54-cfdb-41f4-8618-16d05d98698c
+                        HyperVServiceId: 000015e2-facb-11e6-bd58-64006a7986d3
                         RingSize: 3
         -   Entity:
                 Id: 125e521d-89dc-4bbb-aa8f-228fc185d6f8

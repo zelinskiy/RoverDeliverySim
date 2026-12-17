@@ -29,7 +29,7 @@ public class RoverCameraStreamer : AsyncScript
     public Texture RenderTargetAsset;
     public int TargetFps = 15;
     public float StatsIntervalSeconds = 1f;
-    public bool UdpEnabled = true;
+    public bool UdpEnabled;
     public string RemoteHost = "127.0.0.1";
     public int RemotePort = 5602;
     public int MaxPacketBytes = 1400;

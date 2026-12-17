@@ -29,10 +29,14 @@ public class RoverCameraStreamer : AsyncScript
     public Texture RenderTargetAsset;
     public int TargetFps = 15;
     public float StatsIntervalSeconds = 1f;
+    public bool UdpEnabled;
     public string RemoteHost = "127.0.0.1";
     public int RemotePort = 5602;
-    public int JpegQuality = 75;
     public int MaxPacketBytes = 1400;
+    public bool HyperVEnabled;
+    public string HyperVVmId = "92005e54-cfdb-41f4-8618-16d05d98698c";
+    // TBD: template for port 5602, not verified inside the VM.
+    public string HyperVServiceId = "000015e2-facb-11e6-bd58-64006a7986d3";
     // Number of staging textures. More slots tolerate a slower GPU but allow more frames in flight.
     public int RingSize = 3;
 
@@ -81,20 +85,24 @@ public class RoverCameraStreamer : AsyncScript
             RingSize = 2;
         }
 
-        var encoder = new TurboJpegEncoder(JpegQuality);
-        var packetizer = new RtpJpegPacketizer(
-            ssrc: (uint)Random.Shared.Next(),
-            maxPacketBytes: MaxPacketBytes);
-        var udp = new UdpClient();
-        if (OperatingSystem.IsWindows())
+        var senders = new List<IFrameSender>();
+        if (UdpEnabled)
         {
-            // Without this, an ICMP "port unreachable" from a closed receiver makes the
-            // next Send throw (SIO_UDP_CONNRESET).
-            udp.Client.IOControl((IOControlCode)(-1744830452), new byte[4], null);
+            senders.Add(new UdpFrameSender(RemoteHost, RemotePort, MaxPacketBytes));
+            Log.Info($"RoverCameraStreamer: UDP NV12 to {RemoteHost}:{RemotePort}, max packet {MaxPacketBytes} bytes.");
         }
-        udp.Connect(RemoteHost, RemotePort);
-        Log.Info($"RoverCameraStreamer: sending RTP/JPEG to {RemoteHost}:{RemotePort}, " +
-                 $"quality {JpegQuality}, max packet {MaxPacketBytes} bytes, ring {RingSize}.");
+        if (HyperVEnabled)
+        {
+            if (!Guid.TryParse(HyperVVmId, out var vmId) || !Guid.TryParse(HyperVServiceId, out var serviceId))
+            {
+                Log.Error("RoverCameraStreamer: HyperVVmId or HyperVServiceId is not a valid GUID.");
+                return;
+            }
+            senders.Add(new HyperVFrameSender(vmId, serviceId, message => Log.Info(message)));
+            Log.Info($"RoverCameraStreamer: Hyper-V socket NV12 to VM {vmId}.");
+        }
+        if (senders.Count == 0)
+            Log.Warning("RoverCameraStreamer: no transport enabled, frames are only captured.");
 
         var commandList = Game.GraphicsContext.CommandList;
         int width = RenderTargetAsset.Width;
@@ -131,7 +139,7 @@ public class RoverCameraStreamer : AsyncScript
         ulong lastCaptureUs = 0;
 
         using var cts = new CancellationTokenSource();
-        var worker = Task.Run(() => EncodeLoop(encoder, packetizer, udp, cts.Token));
+        var worker = Task.Run(() => SendLoop(senders, cts.Token));
 
         try
         {
@@ -246,10 +254,10 @@ public class RoverCameraStreamer : AsyncScript
                         Log.Info($"RoverCameraStreamer: {fps:0.#} fps, " +
                                  $"map avg {readbackMsSum / n:0.##} ms, max {readbackMsMax:0.##} ms, " +
                                  $"ring lag avg {lagMsSum / n:0.#} ms, max {lagMsMax:0.#} ms, " +
-                                 $"encode+send (thread) avg {encodeMsSum / Math.Max(encoded, 1):0.##} ms, max {encodeMsMax:0.##} ms, " +
+                                 $"convert+send (thread) avg {encodeMsSum / Math.Max(encoded, 1):0.##} ms, max {encodeMsMax:0.##} ms, " +
                                  $"{bytesSent * 8 / elapsed / 1e6:0.##} Mbit/s, " +
                                  $"game {gameFrames / elapsed:0.#} fps, frame max {gameFrameMsMax:0.#} ms, " +
-                                 $"skipped {skippedCaptures}, dropped by encoder {replaced}, last frame id={lastFrameId} t={lastCaptureUs} us");
+                                 $"skipped {skippedCaptures}, dropped by sender {replaced}, last frame id={lastFrameId} t={lastCaptureUs} us");
                         if (sendErrors > 0)
                             Log.Warning($"RoverCameraStreamer: {sendErrors} send errors, last: {lastSendError}");
                         statsStart = Stopwatch.GetTimestamp();
@@ -265,8 +273,8 @@ public class RoverCameraStreamer : AsyncScript
         {
             cts.Cancel();
             await worker;
-            udp.Dispose();
-            encoder.Dispose();
+            foreach (var sender in senders)
+                sender.Dispose();
             foreach (var texture in staging)
                 texture.Dispose();
         }
@@ -288,8 +296,9 @@ public class RoverCameraStreamer : AsyncScript
         _frameReady.Release();
     }
 
-    private async Task EncodeLoop(TurboJpegEncoder encoder, RtpJpegPacketizer packetizer, UdpClient udp, CancellationToken ct)
+    private async Task SendLoop(List<IFrameSender> senders, CancellationToken ct)
     {
+        var nv12 = new byte[Nv12Converter.SizeFor(RenderTargetAsset.Width, RenderTargetAsset.Height)];
         try
         {
             while (true)
@@ -307,17 +316,37 @@ public class RoverCameraStreamer : AsyncScript
                 var t0 = Stopwatch.GetTimestamp();
                 long sent = 0;
                 string error = null;
+                int errors = 0;
                 try
                 {
-                    byte[] jpeg = encoder.Encode(frame);
-                    foreach (var packet in packetizer.Packetize(jpeg: jpeg, captureTimeBootUs: frame.CaptureTimeBootUs))
+                    Nv12Converter.Convert(
+                        source: frame.Pixels,
+                        format: frame.Format,
+                        width: frame.Width,
+                        height: frame.Height,
+                        destination: nv12);
+                    var nv12Frame = new Nv12Frame(
+                        Data: nv12,
+                        Width: frame.Width,
+                        Height: frame.Height,
+                        FrameId: frame.FrameId,
+                        CaptureTimeBootUs: frame.CaptureTimeBootUs);
+                    foreach (var sender in senders)
                     {
-                        udp.Send(packet, packet.Length);
-                        sent += packet.Length;
+                        try
+                        {
+                            sent += sender.Send(nv12Frame);
+                        }
+                        catch (SocketException ex)
+                        {
+                            errors++;
+                            error = ex.Message;
+                        }
                     }
                 }
-                catch (Exception ex) when (ex is SocketException or NotSupportedException or FormatException)
+                catch (Exception ex) when (ex is NotSupportedException or ArgumentException)
                 {
+                    errors++;
                     error = ex.Message;
                 }
                 double ms = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
@@ -329,9 +358,9 @@ public class RoverCameraStreamer : AsyncScript
                     _encodeMsSum += ms;
                     _encodeMsMax = Math.Max(_encodeMsMax, ms);
                     _bytesSent += sent;
-                    if (error != null)
+                    if (errors > 0)
                     {
-                        _sendErrors++;
+                        _sendErrors += errors;
                         _lastSendError = error;
                     }
                 }

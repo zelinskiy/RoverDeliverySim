@@ -41,9 +41,11 @@ public class RoverController : SyncScript
     [DataMemberIgnore]
     public MissionBus MissionBusAdapter;
     public readonly float WaypointReachedTolerance = 0.25f;
-    private new readonly TaggedLogger Log = new("RoverController");
     // Messages arrive on the MAVLink thread, but are handled on the game thread in Update()
     private readonly ConcurrentQueue<ConnectionMsg> _incoming = new();
+    private RoverMavLinkConnection _connection;
+    private ConnectionMsg.SetVelocity? _velocityCommand;
+    private TimeSpan _velocityCommandTime;
     private RigidbodyComponent _rigidBody;
     // TODO: mk method to hide from editor
     [DataMemberIgnore]
@@ -64,7 +66,8 @@ public class RoverController : SyncScript
         {
             throw new ArgumentException("Navigation Network should have at least 2 points");
         }
-        MissionBusAdapter = Entity.Get<RoverMavLinkConnection>().MissionBusAdapter;
+        _connection = Entity.Get<RoverMavLinkConnection>();
+        MissionBusAdapter = _connection.MissionBusAdapter;
         MissionBusAdapter.FromConnection.Subscribe(_incoming.Enqueue);
         HomePosition = Entity.Transform.Position.XZ();
         //RunTestMission();
@@ -82,6 +85,7 @@ public class RoverController : SyncScript
         if (Input.HasKeyboard && arrowPressed && Mode != RoverMode.Manual)
         {
             Mode = RoverMode.Manual;
+            _velocityCommand = null;
             MissionBusAdapter.Send(new ControllerMsg.ModeChanged(Mode));
         }
 
@@ -97,7 +101,9 @@ public class RoverController : SyncScript
                 HandleMission();
                 return;
             case RoverMode.Guided:
-                if (TargetPosition is Vector2 target)
+                if (HasFreshVelocityCommand())
+                    DriveVelocity(_velocityCommand);
+                else if (TargetPosition is Vector2 target)
                     RideTo(target);
                 else
                     Stop();
@@ -183,10 +189,18 @@ public class RoverController : SyncScript
                     Log.Warning(e.Message);
                 }
                 return;                
+            case ConnectionMsg.SetVelocity command:
+                if (Mode == RoverMode.Guided)
+                {
+                    _velocityCommand = command;
+                    _velocityCommandTime = Game.UpdateTime.Total;
+                }
+                return;
             case ConnectionMsg.SetMode payload:
                 var mode = payload.Mode;
                 Log.Info($"Changing mode to {mode}");
                 Mode = mode;
+                _velocityCommand = null;
                 if(mode == RoverMode.RTL)
                 {
                     if(Mission is not null)
@@ -275,6 +289,37 @@ public class RoverController : SyncScript
             return;
         }
         Stop();
+    }
+
+    // ArduRover stops if no velocity command arrives within GUID_TIMEOUT
+    private bool HasFreshVelocityCommand()
+    {
+        if (_velocityCommand is null) return false;
+        var timeout = TimeSpan.FromSeconds(_connection.GetParam("GUID_TIMEOUT"));
+        if (Game.UpdateTime.Total - _velocityCommandTime <= timeout) return true;
+        Log.Info("Velocity command timed out");
+        _velocityCommand = null;
+        return false;
+    }
+
+    // MoveSpeed and TurnSpeed are hard limits on top of the MAVLink parameters
+    private void DriveVelocity(ConnectionMsg.SetVelocity command)
+    {
+        if (_rigidBody is null) return;
+
+        Vector3 forward = Entity.Transform.WorldMatrix.Forward;
+        forward.Y = 0f;
+        if (forward.LengthSquared() < 1e-6f) return;
+        forward.Normalize();
+
+        Vector3 velocity = forward * Math.Clamp(command.Vx, -MoveSpeed, MoveSpeed);
+        velocity.Y = _rigidBody.LinearVelocity.Y;
+        _rigidBody.LinearVelocity = velocity;
+
+        // MAVLink yaw rate is clockwise seen from above, Stride +Y is counter-clockwise
+        Vector3 angularVel = _rigidBody.AngularVelocity;
+        angularVel.Y = -Math.Clamp(command.YawRate, -TurnSpeed, TurnSpeed);
+        _rigidBody.AngularVelocity = angularVel;
     }
 
     private void Stop()

@@ -29,6 +29,7 @@ public class RoverCameraStreamer : AsyncScript
     public Texture RenderTargetAsset;
     public int TargetFps = 15;
     public float StatsIntervalSeconds = 1f;
+    public bool StatsLogEnabled;
     public bool UdpEnabled;
     public string RemoteHost = "127.0.0.1";
     public int RemotePort = 5602;
@@ -66,22 +67,22 @@ public class RoverCameraStreamer : AsyncScript
     {
         if (RenderTargetAsset == null)
         {
-            Log.Error("RoverCameraStreamer: RenderTargetAsset is not assigned.");
+            Log.Error("RenderTargetAsset is not assigned.");
             return;
         }
         if (TargetFps <= 0)
         {
-            Log.Error($"RoverCameraStreamer: invalid TargetFps={TargetFps}.");
+            Log.Error($"invalid TargetFps={TargetFps}.");
             return;
         }
         if (TargetFps > 30)
         {
-            Log.Warning("RoverCameraStreamer: TargetFps trimmed to 30 FPS.");
+            Log.Warning("TargetFps trimmed to 30 FPS.");
             TargetFps = 30;
         }
         if (RingSize < 2)
         {
-            Log.Warning("RoverCameraStreamer: RingSize raised to 2.");
+            Log.Warning("RingSize raised to 2.");
             RingSize = 2;
         }
 
@@ -89,20 +90,20 @@ public class RoverCameraStreamer : AsyncScript
         if (UdpEnabled)
         {
             senders.Add(new UdpFrameSender(RemoteHost, RemotePort, MaxPacketBytes));
-            Log.Info($"RoverCameraStreamer: UDP NV12 to {RemoteHost}:{RemotePort}, max packet {MaxPacketBytes} bytes.");
+            Log.Info($"UDP NV12 to {RemoteHost}:{RemotePort}, max packet {MaxPacketBytes} bytes.");
         }
         if (HyperVEnabled)
         {
             if (!Guid.TryParse(HyperVVmId, out var vmId) || !Guid.TryParse(HyperVServiceId, out var serviceId))
             {
-                Log.Error("RoverCameraStreamer: HyperVVmId or HyperVServiceId is not a valid GUID.");
+                Log.Error("HyperVVmId or HyperVServiceId is not a valid GUID.");
                 return;
             }
-            senders.Add(new HyperVFrameSender(vmId, serviceId, message => Log.Info(message)));
-            Log.Info($"RoverCameraStreamer: Hyper-V socket NV12 to VM {vmId}.");
+            senders.Add(new HyperVFrameSender(vmId, serviceId));
+            Log.Info($"Hyper-V socket NV12 to VM {vmId}.");
         }
         if (senders.Count == 0)
-            Log.Warning("RoverCameraStreamer: no transport enabled, frames are only captured.");
+            Log.Warning("no transport enabled, frames are only captured.");
 
         var commandList = Game.GraphicsContext.CommandList;
         int width = RenderTargetAsset.Width;
@@ -185,7 +186,7 @@ public class RoverCameraStreamer : AsyncScript
                     {
                         _formatLogged = true;
                         double ratio = readBuffer.Length / (width * height);
-                        Log.Info($"RoverCameraStreamer: texture {width}x{height}, " +
+                        Log.Info($"texture {width}x{height}, " +
                                  $"format={format}, bytes={readBuffer.Length}, " +
                                  $"expected bytes/pixel={ratio:0.##}");
                     }
@@ -251,15 +252,16 @@ public class RoverCameraStreamer : AsyncScript
                             _encodeMsSum = _encodeMsMax = 0;
                             _bytesSent = 0;
                         }
-                        Log.Info($"RoverCameraStreamer: {fps:0.#} fps, " +
-                                 $"map avg {readbackMsSum / n:0.##} ms, max {readbackMsMax:0.##} ms, " +
-                                 $"ring lag avg {lagMsSum / n:0.#} ms, max {lagMsMax:0.#} ms, " +
-                                 $"convert+send (thread) avg {encodeMsSum / Math.Max(encoded, 1):0.##} ms, max {encodeMsMax:0.##} ms, " +
-                                 $"{bytesSent * 8 / elapsed / 1e6:0.##} Mbit/s, " +
-                                 $"game {gameFrames / elapsed:0.#} fps, frame max {gameFrameMsMax:0.#} ms, " +
-                                 $"skipped {skippedCaptures}, dropped by sender {replaced}, last frame id={lastFrameId} t={lastCaptureUs} us");
+                        if (StatsLogEnabled)
+                            Log.Info($"{fps:0.#} fps, " +
+                                     $"map avg {readbackMsSum / n:0.##} ms, max {readbackMsMax:0.##} ms, " +
+                                     $"ring lag avg {lagMsSum / n:0.#} ms, max {lagMsMax:0.#} ms, " +
+                                     $"convert+send (thread) avg {encodeMsSum / Math.Max(encoded, 1):0.##} ms, max {encodeMsMax:0.##} ms, " +
+                                     $"{bytesSent * 8 / elapsed / 1e6:0.##} Mbit/s, " +
+                                     $"game {gameFrames / elapsed:0.#} fps, frame max {gameFrameMsMax:0.#} ms, " +
+                                     $"skipped {skippedCaptures}, dropped by sender {replaced}, last frame id={lastFrameId} t={lastCaptureUs} us");
                         if (sendErrors > 0)
-                            Log.Warning($"RoverCameraStreamer: {sendErrors} send errors, last: {lastSendError}");
+                            Log.Warning($"{sendErrors} send errors, last: {lastSendError}");
                         statsStart = Stopwatch.GetTimestamp();
                         statsFrames = 0;
                         gameFrames = 0;

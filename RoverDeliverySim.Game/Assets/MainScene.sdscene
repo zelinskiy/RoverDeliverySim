@@ -99,11 +99,12 @@ Hierarchy:
                         RenderTargetAsset: 321fd0a7-0027-487f-b2ee-f69e0807554b:Models/Textures/RoverCameraRenderTexture
                         TargetFps: 15
                         StatsIntervalSeconds: 1.0
-                        UdpEnabled: true
+                        StatsLogEnabled: false
+                        UdpEnabled: false
                         RemoteHost: 127.0.0.1
                         RemotePort: 5602
                         MaxPacketBytes: 1400
-                        HyperVEnabled: false
+                        HyperVEnabled: true
                         HyperVVmId: 92005e54-cfdb-41f4-8618-16d05d98698c
                         HyperVServiceId: 000015e2-facb-11e6-bd58-64006a7986d3
                         RingSize: 3
@@ -159,6 +160,11 @@ Hierarchy:
                         RemoteHost: 127.0.0.1
                         LocalPort: 14560
                         LocalHost: 127.0.0.1
+                        CompanionLocalHost: 192.168.77.1
+                        CompanionRemoteHost: 192.168.77.10
+                        CompanionLocalPort: 14570
+                        CompanionRemotePort: 14571
+                        CompanionTimeoutSeconds: 3.0
                         MissionBusAdapter: {}
         -   Folder: null
             Entity:
@@ -485,12 +491,6 @@ Hierarchy:
                         Name: MainCamera
                         Projection: Perspective
                         Slot: 2a651fd0-7ab3-43f0-8de2-d478e7229652
-                    2a68af024e1c94425eaa878e68cfaf7c: !RoverDeliverySim.GroundClicker,RoverDeliverySim.Game
-                        Id: 3032e2b1-26a8-461e-afce-bbe5427df5b1
-                        Enabled: true
-                        Camera: ref!! 82702b9c-edcd-4e99-943b-0dd2bfdcbb0e
-                        MouseClickSphere: ref!! fac5244a-aa86-4c83-897a-ab1e895ab459
-                        Rover: ref!! 125e521d-89dc-4bbb-aa8f-228fc185d6f8
                     89e8f5d4dec8d9d51aa9a6849b77f76e: !RoverDeliverySim.BasicCameraController,RoverDeliverySim.Game
                         Id: 616daf02-e00d-4c02-ae5f-6ac9cec10910
                         Gamepad: false
@@ -524,6 +524,7 @@ Hierarchy:
                         Children: {}
                     4719c8f90eb454ba783fb1969d0f7d3b: !RoverDeliverySim.FpsLogger,RoverDeliverySim.Game
                         Id: 1579da64-97af-434d-9492-b2393e4a9844
+                        Enabled: false
                     94812e213744515d60587c61d2ba26b7: !RoverDeliverySim.GroundClicker,RoverDeliverySim.Game
                         Id: 79daf73a-1d3e-4dce-afec-59c9a0edd725
                         Enabled: true

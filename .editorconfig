@@ -1,0 +1,5 @@
+root = true
+
+[*.cs]
+# Game code has no SynchronizationContext to escape from; ConfigureAwait is noise here
+dotnet_diagnostic.CA2007.severity = none

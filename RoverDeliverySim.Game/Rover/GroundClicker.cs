@@ -6,6 +6,8 @@ namespace RoverDeliverySim
 {
     public class GroundClicker : SyncScript
     {
+        // Off: the sphere is a target for cc_vision.py, the rover must not drive to it by itself
+        private static readonly bool ClickGuidanceEnabled = false;
         public bool Enabled = true;
         public CameraComponent Camera;
         public Entity MouseClickSphere { get; set; }
@@ -23,7 +25,6 @@ namespace RoverDeliverySim
             bool clicked = Enabled && Input.HasMouse && Input.IsMouseButtonPressed(MouseButton.Left);
             if (clicked)
             {
-                RoverController.Mode = RoverController.RoverMode.Guided;
                 Vector2 mousePos = Input.MousePosition;
                 Ray ray = ScreenToWorldRay(mousePos, Camera);
                 Plane groundPlane = new Plane(Vector3.Zero, Vector3.UnitY);
@@ -41,8 +42,11 @@ namespace RoverDeliverySim
                         MouseClickSphere.Transform.Position = hitPoint;
                         MouseClickSphere.Transform.Position.Y = mouseClickY;
                     }
-                    // Guide the rover
-                    RoverController.TargetPosition = hitPoint.XZ();
+                    if (ClickGuidanceEnabled)
+                    {
+                        RoverController.Mode = RoverController.RoverMode.Guided;
+                        RoverController.TargetPosition = hitPoint.XZ();
+                    }
                 }
             }
 

@@ -175,8 +175,9 @@ Hierarchy:
                         Id: aff9dfdf-67db-487c-a2b6-e10daa2fcbff
                         OpenClipName: OpenHatch
                         CloseClipName: CloseHatch
-                        OpenKey: H
-                        CloseKey: J
+                        ToggleKey: H
+                        RenodeHost: 192.168.77.10
+                        RenodePort: 3344
         -   Folder: null
             Entity:
                 Id: 192d4ba6-afe0-4940-ab85-4ac1eb492c3e

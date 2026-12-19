@@ -123,7 +123,7 @@ Hierarchy:
                             15913c05f9334f4f3f1286cb0e926278: ref!! 36883066-2892-431f-a3d3-1ed62c2c909d
                     501ccab78f535cc679dc693bd01f98d4: !ModelComponent
                         Id: ae569d9f-fc04-4746-a3a8-a0ab4ca9f556
-                        Model: 8f8ee9bf-c8a2-4630-93f1-e48ad84e9647:Models/Rover
+                        Model: caaf82da-d121-4f80-8a17-c3421ad236c7:Models/Rover
                         Materials: {}
                     5d4299c853fb214ac973914afb8f0057: !RoverDeliverySim.RoverController,RoverDeliverySim.Game
                         Id: 204cbfd0-81d0-4273-a227-d38f5af0c26a
@@ -166,6 +166,17 @@ Hierarchy:
                         CompanionRemotePort: 14571
                         CompanionTimeoutSeconds: 3.0
                         MissionBusAdapter: {}
+                    c7f3addaac5f67cb158f42a46c3d6ff0: !AnimationComponent
+                        Id: a3961326-b0ff-42ba-a891-45549b4b9b39
+                        Animations:
+                            a2ffc6e65878cf6e2013b3152ab7c2cd~OpenHatch: 5ffdf407-8864-4cf5-ad77-a16fcfde8b39:Models/OpenHatch
+                            bd0d8f897a349b6e62bff34baa2bf8c8~CloseHatch: 047cc132-4c5b-4d68-bf81-5f0afdc91a77:Models/CloseHatch
+                    6fceab4329c9e365ca1657e575bc606a: !RoverDeliverySim.HatchAnimator,RoverDeliverySim.Game
+                        Id: aff9dfdf-67db-487c-a2b6-e10daa2fcbff
+                        OpenClipName: OpenHatch
+                        CloseClipName: CloseHatch
+                        OpenKey: H
+                        CloseKey: J
         -   Folder: null
             Entity:
                 Id: 192d4ba6-afe0-4940-ab85-4ac1eb492c3e

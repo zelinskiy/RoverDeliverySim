@@ -1,0 +1,12 @@
+!Skeleton
+Id: 60f58bea-d865-4e33-8d59-0b056e095633
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../Resources/Models/rover-bay.glb
+PivotPosition: {X: 0.0, Y: 0.0, Z: 0.0}
+Nodes:
+    8ac49dab343bdfd239380023d1f3770e: {Name: tmpParent, Depth: 0}
+    b8b034b0973b08b9268ce1ebb49d3755: {Name: bay, Depth: 1}
+    57e710ecd9a82b8083ca26b9e87fa1a4: {Name: rover, Depth: 1}
+~SourceHashes:
+    d9e390291d6a941a313476ddf3a5d010~../../Resources/Models/rover-bay.glb: 8915880c86e51e35334de8eb8e0f7c54

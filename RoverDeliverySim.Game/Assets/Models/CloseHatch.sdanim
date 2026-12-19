@@ -1,0 +1,20 @@
+!Animation
+Id: 047cc132-4c5b-4d68-bf81-5f0afdc91a77
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../Resources/Models/rover-bay.glb
+AnimationStack: 0
+ClipDuration:
+    Enabled: false
+    StartAnimationTime: 0:00:00:00.0000000
+    EndAnimationTime: 0:00:30:00.0000000
+PivotPosition: {X: 0.0, Y: 0.0, Z: 0.0}
+RepeatMode: PlayOnce
+Type: !StandardAnimationAssetType {}
+Skeleton: 60f58bea-d865-4e33-8d59-0b056e095633:Models/RoverSkeleton
+RootMotion: false
+PreviewModel: caaf82da-d121-4f80-8a17-c3421ad236c7:Models/Rover
+AnimationTimeMinimum: 0:00:00:00.0000000
+AnimationTimeMaximum: 0:00:00:01.2500000
+~SourceHashes:
+    ac2463e6808692a50f33268782a331c5~../../Resources/Models/rover-bay.glb: 8915880c86e51e35334de8eb8e0f7c54

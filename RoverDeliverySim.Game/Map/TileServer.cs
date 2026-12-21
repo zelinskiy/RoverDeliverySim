@@ -26,47 +26,83 @@ public class TileServer : AsyncScript{
 
     private async Task ListenLoop()
     {
-        while (_isRunning)
+        while (_isRunning && _listener.IsListening)
+        {
+            HttpListenerContext context;
+            try
+            {
+                context = await _listener.GetContextAsync();
+            }
+            catch (Exception e)
+            {
+                if (!_listener.IsListening) break;
+                Log.Warning($"Failed to accept request: {e.Message}");
+                continue;
+            }
+            await HandleRequest(context);
+        }
+    }
+
+    // One failed request must not stop the server
+    private async Task HandleRequest(HttpListenerContext context)
+    {
+        var request = context.Request;
+        var response = context.Response;
+        try
+        {
+            byte[] buffer;
+
+            // Check if QGC is requesting the map tile
+            if (request.Url.AbsolutePath.Equals("/map.png", StringComparison.OrdinalIgnoreCase))
+            {
+                
+                // Parse X, Y, Z from query string (e.g., /map.png?X=573915&Y=350537&Z=20)
+                int x = int.TryParse(request.QueryString["X"], out var px) ? px : 0;
+                int y = int.TryParse(request.QueryString["Y"], out var py) ? py : 0;
+                int z = int.TryParse(request.QueryString["Z"], out var pz) ? pz : 0;
+
+                Log.Info($"Requested tile {x}:{y}:{z}");
+
+                var mapViewCatch = Entity.Get<SaveMapImageScript>();
+                buffer = await mapViewCatch.GetTileShotAt(x, y, z);
+                response.ContentType = "image/png";
+                response.StatusCode = (int)HttpStatusCode.OK;
+            }
+            else
+            {
+                response.StatusCode = (int)HttpStatusCode.NotFound;
+                buffer = Array.Empty<byte>();
+            }
+
+            response.ContentLength64 = buffer.Length;
+            await response.OutputStream.WriteAsync(buffer, 0, buffer.Length);
+        }
+        catch (HttpListenerException e)
+        {
+            // Client went away, e.g. QGC cancels tiles while panning
+            Log.Info($"Request {request.Url} aborted: {e.Message}");
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Failed to serve {request.Url}: {e.Message}");
+            try
+            {
+                response.StatusCode = (int)HttpStatusCode.InternalServerError;
+            }
+            catch (InvalidOperationException)
+            {
+                // Headers already sent
+            }
+        }
+        finally
         {
             try
             {
-                var context = await _listener.GetContextAsync();
-                var request = context.Request;
-                var response = context.Response;
-
-                byte[] buffer;
-
-                // Check if QGC is requesting the map tile
-                if (request.Url.AbsolutePath.Equals("/map.png", StringComparison.OrdinalIgnoreCase))
-                {
-                    
-                    // Parse X, Y, Z from query string (e.g., /map.png?X=573915&Y=350537&Z=20)
-                    int x = int.TryParse(request.QueryString["X"], out var px) ? px : 0;
-                    int y = int.TryParse(request.QueryString["Y"], out var py) ? py : 0;
-                    int z = int.TryParse(request.QueryString["Z"], out var pz) ? pz : 0;
-
-                    Log.Info($"Requested tile {x}:{y}:{z}");
-
-                    string tilePath = $"wwwroot/tiles/{z}_{x}_{y}.png";
-                    var mapViewCatch = Entity.Get<SaveMapImageScript>();
-                    buffer = await mapViewCatch.GetTileShotAt(x, y, z);
-                    response.ContentType = "image/png";
-                    response.StatusCode = (int)HttpStatusCode.OK;
-                }
-                else
-                {
-                    response.StatusCode = (int)HttpStatusCode.NotFound;
-                    buffer = Array.Empty<byte>();
-                }
-
-                response.ContentLength64 = buffer.Length;
-                await response.OutputStream.WriteAsync(buffer, 0, buffer.Length);
-                response.OutputStream.Close();
+                response.Close();
             }
-            catch (HttpListenerException)
+            catch (Exception)
             {
-                // Thrown when listener stops; safe to ignore
-                break;
+                // Connection may already be gone
             }
         }
     }
@@ -83,7 +119,6 @@ public class TileServer : AsyncScript{
         StartServer();
         while (Game.IsRunning)
         {
-            // Do stuff every new frame
             await Script.NextFrame();
         }
     }

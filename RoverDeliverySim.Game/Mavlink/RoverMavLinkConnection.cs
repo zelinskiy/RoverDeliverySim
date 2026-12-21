@@ -24,7 +24,6 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Timers;
-using static System.Net.Mime.MediaTypeNames;
 using ArduPilotCmd = Asv.Mavlink.Ardupilotmega.MavCmd;
 using MavCmd = Asv.Mavlink.Common.MavCmd;
 
@@ -36,6 +35,7 @@ public abstract record ControllerMsg
 {
     public sealed record WaypointReached(ushort Seq) : ControllerMsg;
     public sealed record Fail(string Reason) : ControllerMsg;
+    public sealed record ModeChanged(RoverController.RoverMode Mode) : ControllerMsg;
 }
 
 // Connection -> Controller
@@ -49,6 +49,8 @@ public abstract record ConnectionMsg
     public sealed record FinishMission : ConnectionMsg;
     public sealed record ChangeWaypoint(ushort Seq) : ConnectionMsg;
     public sealed record SetMode(RoverController.RoverMode Mode) : ConnectionMsg;
+    // Forward speed (m/s) and yaw rate (rad/s, positive = clockwise seen from above, as in MAVLink)
+    public sealed record SetVelocity(float Vx, float YawRate) : ConnectionMsg;
 }
 public sealed class MissionBus
 {
@@ -81,6 +83,17 @@ public class RoverMavLinkConnection : AsyncScript
     public string RemoteHost = "127.0.0.1";
     public int LocalPort = 14560;
     public string LocalHost = "127.0.0.1";
+    // Separate port for the companion computer (CC), so its traffic never mixes with GCS
+    // Host side of the Hyper-V switch of panteleimon-sim VM and the VM itself
+    public string CompanionLocalHost = "192.168.77.1";
+    public string CompanionRemoteHost = "192.168.77.10";
+    public int CompanionLocalPort = 14570;
+    public int CompanionRemotePort = 14571;
+    public float CompanionTimeoutSeconds = 3f; //TBD
+    private long _lastCompanionHeartbeatMs = -1;
+    private bool _companionConnected;
+    private int _navCommandsCount;
+    private long _navCommandsLogMs;
     private IServerDevice _serverDevice;
     // Should be available like shown below, but unfortunately it doesn't :(
     //var hbConfig = _serverDevice.Configuration.Get<MavlinkHeartbeatServerConfig>(
@@ -119,9 +132,12 @@ public class RoverMavLinkConnection : AsyncScript
         "SYS_STATUS",
         "REQUEST_DATA_STREAM",
         "FILE_TRANSFER_PROTOCOL",
+        "SET_POSITION_TARGET_LOCAL_NED", // has its own throttled log
     };
 
-    private static readonly (string, float, MavParamType)[] MAVLINK_PARAMETERS =
+    // Values are changed by PARAM_SET, so access only under _paramsLock
+    private readonly object _paramsLock = new();
+    private readonly (string Name, float Value, MavParamType Type)[] MAVLINK_PARAMETERS =
     [
         ("SYSID_THISMAV", MavlinkId.SystemId, MavParamType.MavParamTypeUint8),
         ("FRAME_CLASS", 1f, MavParamType.MavParamTypeUint8), // Rover
@@ -136,8 +152,9 @@ public class RoverMavLinkConnection : AsyncScript
         ("FLTMODE4", (float) RoverMode.RoverModeAuto, MavParamType.MavParamTypeUint8),
         ("FLTMODE5", (float) RoverMode.RoverModeSmartRtl, MavParamType.MavParamTypeUint8),
         ("FLTMODE6", (float) RoverMode.RoverModeFollow, MavParamType.MavParamTypeUint8),
-        ("GUID_SPEED", 2f, MavParamType.MavParamTypeReal32),
+        ("GUID_OPTIONS", 0f, MavParamType.MavParamTypeInt32),
         ("GUID_TIMEOUT", 3f, MavParamType.MavParamTypeReal32),
+        ("WP_SPEED", 2f, MavParamType.MavParamTypeReal32), //TBD
 
         // Manual RC mapping
         ("RCMAP_ROLL", 1f, MavParamType.MavParamTypeUint8),
@@ -219,7 +236,30 @@ public class RoverMavLinkConnection : AsyncScript
         ("AHRS_ORIENTATION", 0f,   MavParamType.MavParamTypeInt32),
     ];
 
-    private new readonly TaggedLogger Log = new("RoverMAVLink");
+
+    private static RoverController.RoverMode ToRoverMode(ArduRoverMode mode) => mode switch
+    {
+        var m when m == ArduRoverMode.SmartRtl  => RoverController.RoverMode.RTL,
+        var m when m == ArduRoverMode.Rtl       => RoverController.RoverMode.RTL,
+        var m when m == ArduRoverMode.Auto      => RoverController.RoverMode.Auto,
+        var m when m == ArduRoverMode.Guided    => RoverController.RoverMode.Guided,
+        var m when m == ArduRoverMode.Manual    => RoverController.RoverMode.Manual,
+        var m when m == ArduRoverMode.Steering  => RoverController.RoverMode.Manual,
+        _                                       => RoverController.RoverMode.Hold
+    };
+
+    private static ArduRoverMode ToArduRoverMode(RoverController.RoverMode mode) => mode switch
+    {
+        RoverController.RoverMode.RTL    => ArduRoverMode.SmartRtl,
+        RoverController.RoverMode.Auto   => ArduRoverMode.Auto,
+        RoverController.RoverMode.Guided => ArduRoverMode.Guided,
+        RoverController.RoverMode.Manual => ArduRoverMode.Manual,
+        _                                => ArduRoverMode.Hold
+    };
+
+    // MAVLink mission item seq <-> index in RoverMission.Waypoints.
+    // They differ as soon as the mission has items skipped on import (DO_*, etc.).
+    private Dictionary<ushort, ushort> _seqToWaypoint = new();
     private static readonly List<ArduRoverMode> SupportedModes =
     [ ArduRoverMode.Manual
     //, ArduRoverMode.Steering, do we need it?
@@ -274,17 +314,7 @@ public class RoverMavLinkConnection : AsyncScript
         public Task Init(CancellationToken cancel)
         {
             LogCall($"Handler for {_mode.Name} mode created");
-            var mode = _mode switch
-            {
-                var m when m == ArduRoverMode.SmartRtl  => RoverController.RoverMode.RTL,
-                var m when m == ArduRoverMode.Rtl       => RoverController.RoverMode.RTL,                
-                var m when m == ArduRoverMode.Auto      => RoverController.RoverMode.Auto,
-                var m when m == ArduRoverMode.Guided    => RoverController.RoverMode.Guided,
-                var m when m == ArduRoverMode.Manual    => RoverController.RoverMode.Manual,
-                var m when m == ArduRoverMode.Steering  => RoverController.RoverMode.Manual,
-                _                                       => RoverController.RoverMode.Hold
-            };
-            RoverBusCall(new ConnectionMsg.SetMode(mode));
+            RoverBusCall(new ConnectionMsg.SetMode(ToRoverMode(_mode)));
             return Task.CompletedTask;
         }
 
@@ -350,7 +380,7 @@ public class RoverMavLinkConnection : AsyncScript
                 builder.RegisterMode(
                     ArduRoverMode.Hold,
                     SupportedModes,
-                    mode => new RoverModeHandler(Log.Info, MissionBusAdapter.Send, mode)
+                    mode => new RoverModeHandler(message => Log.Info(message), MissionBusAdapter.Send, mode)
                 );
 
                 //builder.RegisterFtpEx(); // File transfer
@@ -374,6 +404,8 @@ public class RoverMavLinkConnection : AsyncScript
         await SetupMissionService();
         await SetupStatusService();
         await SetupModeService();
+        SetupControllerModeFeedback();
+        SetupCompanionHandlers();
         await SetupDiagnostic();
         //await SetupMission(); -- already handled by MissionEx
         //await SetupFileTransfer()
@@ -386,6 +418,7 @@ public class RoverMavLinkConnection : AsyncScript
         while (Game.IsRunning && !_cts.IsCancellationRequested)
         {
             await messageTimers.TickAsync(Game.UpdateTime.Total, this);
+            CheckCompanionLink();
             await Script.NextFrame();
         }
 
@@ -397,9 +430,109 @@ public class RoverMavLinkConnection : AsyncScript
 
     private Task UpdateHeartbeatInterval(TimeSpan interval)
     {
+        // 0 means default rate; heartbeat can't be switched off
+        if (interval <= TimeSpan.Zero) interval = TimeSpan.FromSeconds(1);
         _heartbeatConfig.HeartbeatRateMs = (int)interval.TotalMilliseconds;
         return Task.CompletedTask;
     }
+
+    // Mode changes made by the rover itself (keyboard, mission finished) must reach GCS via heartbeat
+    private void SetupControllerModeFeedback()
+    {
+        var heartbeatService = _serverDevice.GetHeartbeat();
+        MissionBusAdapter.FromController
+            .OfType<ControllerMsg, ControllerMsg.ModeChanged>()
+            .Subscribe(m => heartbeatService.Set(ToArduRoverMode(m.Mode).Fill));
+    }
+
+    private void SetupCompanionHandlers()
+    {
+        var connection = _serverDevice.Context.Connection;
+        connection.OnRxMessage
+            .FilterByType<SetPositionTargetLocalNedPacket>()
+            .Subscribe(HandleSetPositionTarget);
+        connection.OnRxMessage
+            .FilterByType<HeartbeatPacket>()
+            .Where(p => p.Payload.Type == MavType.MavTypeOnboardController)
+            .Subscribe(_ => Volatile.Write(ref _lastCompanionHeartbeatMs, Environment.TickCount64));
+    }
+
+    // ArduRover GUIDED semantics: type_mask says which fields are used; only velocity + yaw rate supported
+    private void HandleSetPositionTarget(SetPositionTargetLocalNedPacket packet)
+    {
+        var p = packet.Payload;
+        LogNavCommand(p);
+        if (p.TargetSystem != MavlinkId.SystemId)
+        {
+            return;
+        }
+        if (p.CoordinateFrame is not (MavFrame.MavFrameBodyOffsetNed or MavFrame.MavFrameBodyNed))
+        {
+            Log.Warning($"SET_POSITION_TARGET_LOCAL_NED: unsupported frame {p.CoordinateFrame}");
+            return;
+        }
+        var mask = p.TypeMask;
+        float vx = mask.HasFlag(PositionTargetTypemask.PositionTargetTypemaskVxIgnore) ? 0f : p.Vx;
+        float yawRate = mask.HasFlag(PositionTargetTypemask.PositionTargetTypemaskYawRateIgnore) ? 0f : p.YawRate;
+        float maxSpeed = GetParam("WP_SPEED");
+        MissionBusAdapter.Send(new ConnectionMsg.SetVelocity(Math.Clamp(vx, -maxSpeed, maxSpeed), yawRate));
+    }
+
+    // Throttled: CC sends these at 10-20 Hz
+    private void LogNavCommand(SetPositionTargetLocalNedPayload p)
+    {
+        _navCommandsCount++;
+        var now = Environment.TickCount64;
+        if (now - _navCommandsLogMs < 1000) return;
+        Log.Info($"SET_POSITION_TARGET_LOCAL_NED x{_navCommandsCount}/s: " +
+            $"target {p.TargetSystem}/{p.TargetComponent}, frame {p.CoordinateFrame}, " +
+            $"mask {(ulong)p.TypeMask}, vx {p.Vx:0.##}, yaw_rate {p.YawRate:0.##}");
+        _navCommandsCount = 0;
+        _navCommandsLogMs = now;
+    }
+
+    private void CheckCompanionLink()
+    {
+        var lastMs = Volatile.Read(ref _lastCompanionHeartbeatMs);
+        if (lastMs < 0) return;
+        bool alive = Environment.TickCount64 - lastMs < CompanionTimeoutSeconds * 1000;
+        if (alive && !_companionConnected)
+        {
+            _companionConnected = true;
+            OnCompanionConnected();
+        }
+        else if (!alive && _companionConnected)
+        {
+            _companionConnected = false;
+            OnCompanionLost();
+        }
+    }
+
+    private void OnCompanionConnected()
+    {
+        Log.Info("Companion computer connected");
+        // TBD: notify server/stop?
+    }
+
+    private void OnCompanionLost()
+    {
+        Log.Warning($"Companion computer heartbeat lost for {CompanionTimeoutSeconds} s");
+        // TBD: notify server/stop?
+    }
+
+    public float GetParam(string name)
+    {
+        lock (_paramsLock)
+        {
+            return MAVLINK_PARAMETERS[FindParamIndex(name)].Value;
+        }
+    }
+
+    private int FindParamIndex(string name) => Array.FindIndex(MAVLINK_PARAMETERS, p => p.Name == name) switch
+    {
+        < 0 => throw new KeyNotFoundException($"Unknown parameter {name}"),
+        var i => i
+    };
 
     private async Task SetupDiagnostic()
     {
@@ -416,6 +549,7 @@ public class RoverMavLinkConnection : AsyncScript
     {
         Log.Info($"Listening on {LocalHost}:{LocalPort} (Rover)");
         Log.Info($"Sending to {RemoteHost}:{RemotePort} (GCS)");
+        Log.Info($"Listening on {CompanionLocalHost}:{CompanionLocalPort} (CC), replies to {CompanionRemoteHost}:{CompanionRemotePort}");
 
         var router = protocol.CreateRouter("ROUTER");
         router.AddUdpPort(p =>
@@ -424,6 +558,13 @@ public class RoverMavLinkConnection : AsyncScript
             p.Query.Set("rport", RemotePort.ToString());
             p.Host = LocalHost;
             p.Port = LocalPort;
+        });
+        router.AddUdpPort(p =>
+        {
+            p.Query.Set("rhost", CompanionRemoteHost);
+            p.Query.Set("rport", CompanionRemotePort.ToString());
+            p.Host = CompanionLocalHost;
+            p.Port = CompanionLocalPort;
         });
 
         foreach (var port in router.Ports)
@@ -442,16 +583,16 @@ public class RoverMavLinkConnection : AsyncScript
 
         router.OnRxMessage.Subscribe(async msg =>
         {
-            // TODO: Pay attention to SystemId/ComponentId
-            if (MUTED_MESSAGES.Contains(msg.Name))
+            try
             {
-                return;
-            }
-            if (msg is MavlinkV2Message mavlinkMsg && mavlinkMsg.FullId != MavlinkId)
-            {
-                Log.Info($"Received {mavlinkMsg.Name} from ({mavlinkMsg.SystemId}, {mavlinkMsg.ComponentId})");
+                // TODO: Pay attention to SystemId/ComponentId
+                if (msg is not MavlinkV2Message mavlinkMsg || mavlinkMsg.FullId == MavlinkId)
+                {
+                    return;
+                }
+                // Handled before the mute filter: muting only hides the log noise
                 if (msg is FileTransferProtocolPacket ftpPacket)
-                {                    
+                {
                     var responsePacket = new FileTransferProtocolPacket();
                     responsePacket.Payload.TargetSystem = ftpPacket.SystemId;
                     responsePacket.Payload.TargetComponent = ftpPacket.ComponentId;
@@ -462,8 +603,14 @@ public class RoverMavLinkConnection : AsyncScript
                     responsePacket.Payload.Payload[2] = 3;   // Fail / Unsupported error code
 
                     await _serverDevice.Context.Connection.Send(responsePacket);
+                    return;
                 }
-                else if (msg is CommandLongPacket cmdLong)
+                if (MUTED_MESSAGES.Contains(msg.Name))
+                {
+                    return;
+                }
+                Log.Info($"Received {mavlinkMsg.Name} from ({mavlinkMsg.SystemId}, {mavlinkMsg.ComponentId})");
+                if (msg is CommandLongPacket cmdLong)
                 {
                     Log.Info($"Mavlink CMD_LONG: {cmdLong.Payload.Command}, " +
                         $"Params: {cmdLong.Payload.Param1}:" +
@@ -482,6 +629,10 @@ public class RoverMavLinkConnection : AsyncScript
                         $"{cmdInt.Payload.Param3}:" +
                         $"{cmdInt.Payload.Param4}");
                 }
+            }
+            catch (Exception e)
+            {
+                Log.Error($"Failed to handle {msg.Name}: {e.Message}");
             }
         });
         router.OnTxMessage.Subscribe(msg =>
@@ -511,39 +662,67 @@ public class RoverMavLinkConnection : AsyncScript
 
     private async Task SetupParamsService()
     {
+        // Base ParamsServer only filters packets, every reply is on us.
         // TODO: Use IParamsServerEx
         var paramsService = _serverDevice.GetParams();
-        paramsService.OnParamRequestRead.Subscribe(request =>
+        paramsService.OnParamRequestRead.SubscribeAwait(async (request, ct) =>
         {
             var name = MavlinkTypesHelper.GetString(request.Payload.ParamId);
-            Log.Info($"Parameter read requested: {name}");
+            var index = request.Payload.ParamIndex >= 0
+                ? request.Payload.ParamIndex
+                : Array.FindIndex(MAVLINK_PARAMETERS, p => p.Name == name);
+            if (index < 0 || index >= MAVLINK_PARAMETERS.Length)
+            {
+                Log.Warning($"Parameter read requested for unknown {name} ({request.Payload.ParamIndex})");
+                return;
+            }
+            Log.Info($"Parameter read requested: {MAVLINK_PARAMETERS[index].Name}");
+            await SendParam(paramsService, (ushort)index, ct);
         });
-        paramsService.OnParamRequestList.Subscribe(async req =>
+        paramsService.OnParamRequestList.SubscribeAwait(async (req, ct) =>
         {
             Log.Info("Parameter list requested");
             for (ushort i = 0; i < MAVLINK_PARAMETERS.Length; i++)
             {
-                await paramsService.SendParamValue(p =>
-                {
-                    var (name, value, type) = MAVLINK_PARAMETERS[i];
-                    MavlinkTypesHelper.SetString(p.ParamId, name);
-                    p.ParamValue = value;
-                    p.ParamType = type;
-                    p.ParamCount = (ushort)MAVLINK_PARAMETERS.Length;
-                    p.ParamIndex = i;
-                    Log.Info($"Sending {name}={value}");
-                });
-                await Task.Delay(10);
+                await SendParam(paramsService, i, ct);
+                await Task.Delay(10, ct);
             }
-
         });
-        paramsService.OnParamSet.Subscribe(packet =>
+        paramsService.OnParamSet.SubscribeAwait(async (packet, ct) =>
         {
             var name = MavlinkTypesHelper.GetString(packet.Payload.ParamId);
+            var index = Array.FindIndex(MAVLINK_PARAMETERS, p => p.Name == name);
+            if (index < 0)
+            {
+                Log.Warning($"Parameter set for unknown {name} ignored");
+                return;
+            }
+            lock (_paramsLock)
+            {
+                MAVLINK_PARAMETERS[index].Value = packet.Payload.ParamValue;
+            }
             Log.Info($"Parameter set: {name} = {packet.Payload.ParamValue}");
+            await SendParam(paramsService, (ushort)index, ct);
         });
         await paramsService.Init(_cts.Token);
         paramsService.Start();
+    }
+
+    private ValueTask SendParam(IParamsServer paramsService, ushort index, CancellationToken ct)
+    {
+        (string Name, float Value, MavParamType Type) param;
+        lock (_paramsLock)
+        {
+            param = MAVLINK_PARAMETERS[index];
+        }
+        return paramsService.SendParamValue(p =>
+        {
+            MavlinkTypesHelper.SetString(p.ParamId, param.Name);
+            p.ParamValue = param.Value;
+            p.ParamType = param.Type;
+            p.ParamCount = (ushort)MAVLINK_PARAMETERS.Length;
+            p.ParamIndex = index;
+        }, ct);
     }
 
     private async Task SetupStatusService()
@@ -685,15 +864,16 @@ public class RoverMavLinkConnection : AsyncScript
         commandLongService[MavCmd.MavCmdSetMessageInterval] = async (id, packet, ct) =>
         {
             var messageId = (int)packet.Payload.Param1;
-            var intervalMs = (long)packet.Payload.Param2;
+            // MAV_CMD_SET_MESSAGE_INTERVAL: microseconds; 0 = default rate, -1 = disable
+            var intervalUs = (long)packet.Payload.Param2;
             if (messageTimers.Contains(messageId))
             {
-                messageTimers.PostIntervalMicroseconds(messageId, intervalMs);
+                messageTimers.PostIntervalMicroseconds(messageId, intervalUs);
                 return CommandResult.Accepted;
             } 
             else if (setMsgIntervalHandlers.TryGetValue(messageId, out var handler))
             {
-                await handler(this, TimeSpan.FromMilliseconds(intervalMs));
+                await handler(this, TimeSpan.FromMicroseconds(intervalUs));
                 return CommandResult.Accepted;
             }
             else
@@ -767,13 +947,18 @@ public class RoverMavLinkConnection : AsyncScript
         missionServiceEx[MavCmd.MavCmdNavWaypoint] = async (item, ct) =>
         {
             Log.Info($"Moving to waypoint {item.Seq} ({item.X}, {item.Y})");
+            if (!_seqToWaypoint.TryGetValue(item.Seq, out var waypointIndex))
+            {
+                Log.Warning($"Mission item {item.Seq} has no matching rover waypoint");
+                return;
+            }
             var controllerListener = MissionBusAdapter.FromController
                 .Where(m =>
                     m is ControllerMsg.Fail
                     || m is ControllerMsg.WaypointReached r
-                    && r.Seq == item.Seq
+                    && r.Seq == waypointIndex
                 ).FirstAsync(ct);
-            MissionBusAdapter.Send(new ConnectionMsg.ChangeWaypoint(item.Seq));
+            MissionBusAdapter.Send(new ConnectionMsg.ChangeWaypoint(waypointIndex));
             try
             {
                 var controllerMsg = await controllerListener;
@@ -826,7 +1011,12 @@ public class RoverMavLinkConnection : AsyncScript
         missionServiceEx.Current.Subscribe(m =>
         {
             Log.Info($"Current mission item changed: {m}");
-            MissionBusAdapter.Send(new ConnectionMsg.ChangeWaypoint(m));
+            if (!_seqToWaypoint.TryGetValue(m, out var waypointIndex))
+            {
+                Log.Info($"Mission item {m} has no matching rover waypoint");
+                return;
+            }
+            MissionBusAdapter.Send(new ConnectionMsg.ChangeWaypoint(waypointIndex));
         });
         missionServiceEx.Items.CollectionChanged += (in e) =>
         {
@@ -858,7 +1048,7 @@ public class RoverMavLinkConnection : AsyncScript
                     {
                         var new_items = e.NewItems.ToArray().Select(i => i.Seq);
                         var old_items = e.OldItems.ToArray().Select(i => i.Seq);
-                        Log.Info($"Mission item changed: {string.Join(",", old_items)} => {string.Join(",", old_items)}");
+                        Log.Info($"Mission item changed: {string.Join(",", old_items)} => {string.Join(",", new_items)}");
                         break;
                     }
                 default:
@@ -892,6 +1082,7 @@ public class RoverMavLinkConnection : AsyncScript
         // By MAVLINK convention, wp 0 is home
         var homePos = points[0];
         List<Vector2> strideWaypoints = [homePos];
+        Dictionary<ushort, ushort> seqToWaypoint = new() { [0] = 0 };
         for (int i = 1; i < originalWaypoints.Count; i++)
         {
             switch (originalWaypoints[i].Command)
@@ -899,14 +1090,17 @@ public class RoverMavLinkConnection : AsyncScript
                 case MavCmd.MavCmdDoSetHome:
                     homePos = points[i];
                     strideWaypoints[0] = homePos;
+                    seqToWaypoint[(ushort)i] = 0;
                     break;
                 case MavCmd.MavCmdNavWaypoint:
+                    seqToWaypoint[(ushort)i] = (ushort)strideWaypoints.Count;
                     strideWaypoints.Add(points[i]);
                     break;
                 //ArduPilotCmd.SmartRtl?
                 case MavCmd.MavCmdNavReturnToLaunch:
                     //strideWaypoints.Add(homePos);
                     // Quick and dirty fix to match wp count in both lists
+                    seqToWaypoint[(ushort)i] = (ushort)strideWaypoints.Count;
                     strideWaypoints.Add(points[i-1]);
                     //strideWaypoints.AddRange(strideWaypoints.Reverse<Vector2>().Skip(1));
                     break;
@@ -923,6 +1117,7 @@ public class RoverMavLinkConnection : AsyncScript
                 }
             }
             Log.Info($"Stride mission endpoints: {string.Join(", ", strideWaypoints)}");
+            _seqToWaypoint = seqToWaypoint;
             var mission = new RoverMission(strideWaypoints);
             MissionBusAdapter.Send(new ConnectionMsg.LoadMission(mission));
         });
@@ -1039,15 +1234,7 @@ public class RoverMavLinkConnection : AsyncScript
         {
             var mavlinkMode = (ArduRoverMode)modeHandler.Mode;
             Log.Info($"Current mode change request: {mavlinkMode.Name}");
-            var mode = mavlinkMode switch
-            {
-                var m when m == ArduRoverMode.SmartRtl  => RoverController.RoverMode.RTL,
-                var m when m == ArduRoverMode.Auto      => RoverController.RoverMode.Auto,
-                var m when m == ArduRoverMode.Guided    => RoverController.RoverMode.Guided,
-                var m when m == ArduRoverMode.Manual    => RoverController.RoverMode.Manual,
-                _                                       => RoverController.RoverMode.Hold
-            };
-            MissionBusAdapter.Send(new ConnectionMsg.SetMode(mode));
+            MissionBusAdapter.Send(new ConnectionMsg.SetMode(ToRoverMode(mavlinkMode)));
         });
 
         modeService.Start();
@@ -1059,13 +1246,13 @@ public class RoverMavLinkConnection : AsyncScript
     {
         var packet = createPacket<LocalPositionNedPacket, LocalPositionNedPayload>((payload, t, rb) =>
         {
-            payload.X = t.Position.X;
-            payload.Y = t.Position.Y;
-            payload.Z = t.Position.Z;
+            payload.X = -t.Position.Z;
+            payload.Y = t.Position.X;
+            payload.Z = -t.Position.Y;
             var v = rb.LinearVelocity;
-            payload.Vx = v.Z;
+            payload.Vx = -v.Z;
             payload.Vy = v.X;
-            payload.Vz = (-1) * v.Y;
+            payload.Vz = -v.Y;
             payload.TimeBootMs = (uint)Game.UpdateTime.Total.TotalMilliseconds;
         });
         await _serverDevice.Context.Connection.Send(packet);

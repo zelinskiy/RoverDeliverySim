@@ -9,6 +9,7 @@ using Stride.Engine;
 using Stride.Input;
 using Stride.Physics;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -40,7 +41,11 @@ public class RoverController : SyncScript
     [DataMemberIgnore]
     public MissionBus MissionBusAdapter;
     public readonly float WaypointReachedTolerance = 0.25f;
-    private new readonly TaggedLogger Log = new("RoverController");
+    // Messages arrive on the MAVLink thread, but are handled on the game thread in Update()
+    private readonly ConcurrentQueue<ConnectionMsg> _incoming = new();
+    private RoverMavLinkConnection _connection;
+    private ConnectionMsg.SetVelocity? _velocityCommand;
+    private TimeSpan _velocityCommandTime;
     private RigidbodyComponent _rigidBody;
     // TODO: mk method to hide from editor
     [DataMemberIgnore]
@@ -61,22 +66,33 @@ public class RoverController : SyncScript
         {
             throw new ArgumentException("Navigation Network should have at least 2 points");
         }
-        MissionBusAdapter = Entity.Get<RoverMavLinkConnection>().MissionBusAdapter;
-        MissionBusAdapter.FromConnection.Subscribe(ConnectionMessageHandler);
+        _connection = Entity.Get<RoverMavLinkConnection>();
+        MissionBusAdapter = _connection.MissionBusAdapter;
+        MissionBusAdapter.FromConnection.Subscribe(_incoming.Enqueue);
         HomePosition = Entity.Transform.Position.XZ();
         //RunTestMission();
     }
 
     public override void Update()
     {
+        while (_incoming.TryDequeue(out var msg))
+        {
+            ConnectionMessageHandler(msg);
+        }
+
         bool arrowPressed = Input.IsKeyDown(Keys.Up) || Input.IsKeyDown(Keys.Down)
             || Input.IsKeyDown(Keys.Left) || Input.IsKeyDown(Keys.Right);
-        if (Input.HasKeyboard && arrowPressed)
+        if (Input.HasKeyboard && arrowPressed && Mode != RoverMode.Manual)
+        {
             Mode = RoverMode.Manual;
+            _velocityCommand = null;
+            MissionBusAdapter.Send(new ControllerMsg.ModeChanged(Mode));
+        }
 
         switch (Mode)
         {
             case RoverMode.Hold:
+                Stop();
                 return;
             case RoverMode.Manual:
                 HandleInput();
@@ -85,8 +101,12 @@ public class RoverController : SyncScript
                 HandleMission();
                 return;
             case RoverMode.Guided:
-                if (TargetPosition is Vector2 target)
-                    RideTo(target);                    
+                if (HasFreshVelocityCommand())
+                    DriveVelocity(_velocityCommand);
+                else if (TargetPosition is Vector2 target)
+                    RideTo(target);
+                else
+                    Stop();
                 return;
             case RoverMode.RTL:
                 // TODO: Trace smart way back home even without set mission
@@ -102,7 +122,7 @@ public class RoverController : SyncScript
         var mission = new RoverMission(waypoints);
         // To remove interference with MissionServer in RoverMavlinkConnection
         MissionBusAdapter = new MissionBus();
-        MissionBusAdapter.FromConnection.Subscribe(ConnectionMessageHandler);
+        MissionBusAdapter.FromConnection.Subscribe(_incoming.Enqueue);
         MissionBusAdapter.Send(new ConnectionMsg.LoadMission(mission));
         MissionBusAdapter.Send(new ConnectionMsg.StartMission());
     }
@@ -143,6 +163,7 @@ public class RoverController : SyncScript
             case ConnectionMsg.FinishMission:
                 Log.Info("Mission finished");
                 Mode = RoverMode.Hold;
+                MissionBusAdapter.Send(new ControllerMsg.ModeChanged(Mode));
                 Mission.Finish();
                 TargetPosition = null;
                 return;
@@ -158,13 +179,28 @@ public class RoverController : SyncScript
                 return;
             case ConnectionMsg.ChangeWaypoint payload:
                 Log.Info($"Moving to waypoint {payload.Seq}");
-                Mission.SetTarget(payload.Seq);
-                TargetPosition = Mission.Target;
+                try
+                {
+                    Mission.SetTarget(payload.Seq);
+                    TargetPosition = Mission.Target;
+                }
+                catch (ArgumentException e)
+                {
+                    Log.Warning(e.Message);
+                }
                 return;                
+            case ConnectionMsg.SetVelocity command:
+                if (Mode == RoverMode.Guided)
+                {
+                    _velocityCommand = command;
+                    _velocityCommandTime = Game.UpdateTime.Total;
+                }
+                return;
             case ConnectionMsg.SetMode payload:
                 var mode = payload.Mode;
                 Log.Info($"Changing mode to {mode}");
                 Mode = mode;
+                _velocityCommand = null;
                 if(mode == RoverMode.RTL)
                 {
                     if(Mission is not null)
@@ -195,6 +231,7 @@ public class RoverController : SyncScript
     {
         if (Mission is null || Mission.Status is not MissionStatus.Running)
         {
+            Stop();
             return;
         }
 
@@ -207,6 +244,7 @@ public class RoverController : SyncScript
             MissionBusAdapter.Send(response);
             Mission.Finish();
             TargetPosition = null;
+            Stop();
             return;
         }
 
@@ -221,6 +259,7 @@ public class RoverController : SyncScript
             RideTo(target);
             return;
         }
+        Stop();
         
     }
 
@@ -228,6 +267,7 @@ public class RoverController : SyncScript
     {
         if (SmartRtlMission is null || SmartRtlMission.Status is not MissionStatus.Running)
         {
+            Stop();
             return;
         }
         var position = Entity.Transform.Position.XZ();
@@ -236,6 +276,7 @@ public class RoverController : SyncScript
             // TODO: Notify we're home
             TargetPosition = null;
             SmartRtlMission.Finish();
+            Stop();
             return;
         }
         if (TargetPosition is Vector2 target)
@@ -246,7 +287,46 @@ public class RoverController : SyncScript
             }
             RideTo(target);
             return;
-        }                 
+        }
+        Stop();
+    }
+
+    // ArduRover stops if no velocity command arrives within GUID_TIMEOUT
+    private bool HasFreshVelocityCommand()
+    {
+        if (_velocityCommand is null) return false;
+        var timeout = TimeSpan.FromSeconds(_connection.GetParam("GUID_TIMEOUT"));
+        if (Game.UpdateTime.Total - _velocityCommandTime <= timeout) return true;
+        Log.Info("Velocity command timed out");
+        _velocityCommand = null;
+        return false;
+    }
+
+    // MoveSpeed and TurnSpeed are hard limits on top of the MAVLink parameters
+    private void DriveVelocity(ConnectionMsg.SetVelocity command)
+    {
+        if (_rigidBody is null) return;
+
+        Vector3 forward = Entity.Transform.WorldMatrix.Forward;
+        forward.Y = 0f;
+        if (forward.LengthSquared() < 1e-6f) return;
+        forward.Normalize();
+
+        Vector3 velocity = forward * Math.Clamp(command.Vx, -MoveSpeed, MoveSpeed);
+        velocity.Y = _rigidBody.LinearVelocity.Y;
+        _rigidBody.LinearVelocity = velocity;
+
+        // MAVLink yaw rate is clockwise seen from above, Stride +Y is counter-clockwise
+        Vector3 angularVel = _rigidBody.AngularVelocity;
+        angularVel.Y = -Math.Clamp(command.YawRate, -TurnSpeed, TurnSpeed);
+        _rigidBody.AngularVelocity = angularVel;
+    }
+
+    private void Stop()
+    {
+        if (_rigidBody is null) return;
+        _rigidBody.LinearVelocity = new Vector3(0, _rigidBody.LinearVelocity.Y, 0);
+        _rigidBody.AngularVelocity = Vector3.Zero;
     }
 
     private void HandleInput()

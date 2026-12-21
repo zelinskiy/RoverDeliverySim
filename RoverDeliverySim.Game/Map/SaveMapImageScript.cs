@@ -19,6 +19,8 @@ public class SaveMapImageScript : AsyncScript
             new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
     
+    private static readonly string TilesDir = Path.Combine(AppContext.BaseDirectory, "wwwroot", "tiles");
+    private static readonly string ScreenshotsDir = Path.Combine(AppContext.BaseDirectory, "local");
     private readonly ConcurrentQueue<CaptureRequest> _requestsQueue = new();
     public Texture RenderTargetAsset;
     private Vector3 _initPosition;
@@ -31,6 +33,8 @@ public class SaveMapImageScript : AsyncScript
             Log.Error("RenderTargetAsset is not assigned.");
             return;
         }
+        Directory.CreateDirectory(TilesDir);
+        Directory.CreateDirectory(ScreenshotsDir);
 
         // The camera renders only while a capture is in progress. The RenderTexture
         // keeps its last frame, so reading it later is still valid.
@@ -50,7 +54,7 @@ public class SaveMapImageScript : AsyncScript
                     Entity.Transform.Position = _initPosition;
                     await Script.NextFrame();
                     var timestamp = DateTime.Now.ToString("yyyyMMddHHmmssffff");
-                    string filePath = Path.Combine(AppContext.BaseDirectory, "local", $"map.{timestamp}.png");
+                    string filePath = Path.Combine(ScreenshotsDir, $"map.{timestamp}.png");
                     GetTileShot(filePath);
                 }
                 finally
@@ -68,11 +72,7 @@ public class SaveMapImageScript : AsyncScript
                 camera.Enabled = true;
                 MoveToWebMercatorPos(req.X, req.Y, req.Z);
                 await Script.NextFrame();
-                string filePath = Path.Combine(
-                    AppContext.BaseDirectory, 
-                    "wwwroot/tiles", 
-                    $"{req.Z}_{req.X}_{req.Y}.png"
-                );                
+                string filePath = Path.Combine(TilesDir, $"{req.Z}_{req.X}_{req.Y}.png");                
                 var res = GetTileShot(filePath);
                 req.Result.SetResult(res);
             }
@@ -123,15 +123,11 @@ public class SaveMapImageScript : AsyncScript
         }
         var commandList = Game.GraphicsContext.CommandList;
         using var image = RenderTargetAsset.GetDataAsImage(commandList);
-        using var fstream = File.Open(tilePath, FileMode.Create);
-        image.Save(fstream, ImageFileType.Png);
         using var mstream = new MemoryStream();
-        fstream.CopyTo(mstream);        
+        image.Save(mstream, ImageFileType.Png);
+        var png = mstream.ToArray();
+        File.WriteAllBytes(tilePath, png);
         Log.Info($"Saved {tilePath}");
-        //image.Save(ms, ImageFileType.Png);
-        //File.WriteAllBytes(tilePath, png);
-        //return png;
-        return mstream.ToArray();
-        //return File.ReadAllBytes("wwwroot/empty.png");
+        return png;
     }
 }

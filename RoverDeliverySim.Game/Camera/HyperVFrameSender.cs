@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using Stride.Core.Diagnostics;
 
 namespace RoverDeliverySim;
 
@@ -33,18 +34,17 @@ internal sealed class HyperVEndPoint(Guid vmId, Guid serviceId) : EndPoint
 public sealed class HyperVFrameSender : IFrameSender
 {
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(1);
+    private static readonly Logger Log = GlobalLogger.GetLogger(typeof(HyperVFrameSender).FullName);
 
     private readonly HyperVEndPoint _endPoint;
-    private readonly Action<string> _log;
     private Socket _socket;
     private long _lastAttempt = Stopwatch.GetTimestamp() - Stopwatch.Frequency * 10;
     private byte[] _buffer = Array.Empty<byte>();
     private bool _failureLogged;
 
-    public HyperVFrameSender(Guid vmId, Guid serviceId, Action<string> log)
+    public HyperVFrameSender(Guid vmId, Guid serviceId)
     {
         _endPoint = new HyperVEndPoint(vmId, serviceId);
-        _log = log;
     }
 
     public int Send(Nv12Frame frame)
@@ -93,13 +93,13 @@ public sealed class HyperVFrameSender : IFrameSender
         {
             socket.Dispose();
             if (!_failureLogged)
-                _log($"HyperVFrameSender: connect failed ({ex.SocketErrorCode}), retrying every second.");
+                Log.Warning($"Connect failed ({ex.SocketErrorCode}), retrying every second.");
             _failureLogged = true;
             return false;
         }
         _socket = socket;
         _failureLogged = false;
-        _log("HyperVFrameSender: connected.");
+        Log.Info("Connected.");
         return true;
     }
 

@@ -1,0 +1,32 @@
+# Operational area for Utils/FetchGisData.cs and the city generation (RoverDeliverySim.Game/CityGen/README.md).
+# One vertex per line: <lat> <lon> (WGS84 degrees, dot as decimal separator). Lines starting with # are ignored.
+# 3 or more vertices = polygon, closed automatically.
+# Exactly 2 vertices = bounding box (south-west corner, then north-east corner), works only for downloading.
+# pharmacy: <street> <house number> - an address inside the area where deliveries start, any number of lines
+# Example: Muchobor, Wroclaw.
+pharmacy: Ukraińska 15
+51.1090642 16.9600659
+51.1085031 16.9601078
+51.1059261 16.9612026
+51.1060589 16.9620633
+51.1041494 16.9631088
+51.1040411 16.9626180
+51.1035149 16.9629110
+51.1053181 16.9710452
+51.1077526 16.9694957
+51.1093226 16.9688493
+51.1092385 16.9683339
+51.1093816 16.9682789
+51.1094348 16.9688479
+51.1099863 16.9687176
+51.1099146 16.9679018
+51.1102497 16.9678068
+51.1101975 16.9673422
+51.1113470 16.9671529
+51.1113788 16.9676733
+51.1119337 16.9675877
+51.1117240 16.9631748
+51.1118692 16.9623123
+51.1117086 16.9622777
+51.1116519 16.9612792
+51.1092489 16.9617996

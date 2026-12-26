@@ -66,6 +66,19 @@ internal static class PositionUtils
         );
     }
 
+    // The part of the scene (XZ) that a web map tile shows, Min is its north-west corner.
+    public static (Vector2 Min, Vector2 Max) MapTileToStride(int x, int y, int zoom)
+    {
+        return (Corner(x, y), Corner(x + 1, y + 1));
+
+        Vector2 Corner(int cornerX, int cornerY)
+        {
+            var tiles = Math.Pow(2, zoom);
+            var lat = Math.Atan(Math.Sinh(Math.PI * (1 - 2 * cornerY / tiles))) * 180 / Math.PI;
+            return StrideFromGeoJson(lat: lat, lon: cornerX / tiles * 360 - 180);
+        }
+    }
+
     public static Vector2 StrideFromGeoJson(double lat, double lon)
     {
         var X = (float)((lon - SceneOriginGPS.Lon) * MetersPerDeg.Lon);

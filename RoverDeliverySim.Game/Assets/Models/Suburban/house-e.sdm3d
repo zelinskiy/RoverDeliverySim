@@ -1,0 +1,13 @@
+!Model
+Id: 0139e6a0-4aab-5938-b557-72c432b2d448
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Models/Suburban/building-type-e.glb
+Skeleton: null
+PivotPosition: {X: 0.0, Y: 0.0, Z: 0.0}
+Materials:
+    7c5eedbce9e95d8b90badb5687251a84:
+        Name: colormap
+        MaterialInstance:
+            Material: f99254cc-0ed4-5487-b143-43e35e2a196d:Models/Suburban/SuburbanMaterial
+Modifiers: {}

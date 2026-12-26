@@ -1,0 +1,103 @@
+!PrefabAsset
+Id: 53a9ebc5-d0e4-56e7-9e8d-dd68327c0dd8
+SerializedVersion: {Stride: 3.1.0.1}
+Tags: []
+Hierarchy:
+    RootParts:
+        - ref!! 54450a05-d18e-5f30-8a1c-30f911c02707
+    Parts:
+        -   Entity:
+                Id: 190f6665-3e34-57d0-ab0c-fdf485ce84d2
+                Name: Sidewalk south 1
+                Components:
+                    c4790fdd385b5c34b0ac010b3b6b1083: !TransformComponent
+                        Id: 5159140a-ea80-5949-b3a7-2e88ae96ea6e
+                        Position: {X: -0.25, Y: 0.03, Z: 0.45}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 0.5, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    94e1556ecb235f499d9dc7b5604570cc: !ModelComponent
+                        Id: 2f614380-5b69-52ac-877c-a7976064ecea
+                        Model: 8e95c351-be07-5b62-a178-922d15f257e5:CityGen/MarkupLine
+                        IsShadowCaster: false
+                        Materials: {}
+        -   Entity:
+                Id: 4f05b5c3-3874-51e8-9bb4-7fc3d663ec83
+                Name: Sidewalk north 1
+                Components:
+                    ca9fa5cbf2cf5e3db8ef7180ef190726: !TransformComponent
+                        Id: ba9a0db5-5dc6-5b6f-8dde-a67d42a020ea
+                        Position: {X: -0.25, Y: 0.03, Z: -0.45}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 0.5, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    98c50de4546d5aea97e78d76aca14b1e: !ModelComponent
+                        Id: d4a03b2f-540b-5dfd-a9fa-50bfde32beca
+                        Model: 8e95c351-be07-5b62-a178-922d15f257e5:CityGen/MarkupLine
+                        IsShadowCaster: false
+                        Materials: {}
+        -   Entity:
+                Id: 54450a05-d18e-5f30-8a1c-30f911c02707
+                Name: RoadCrossingTile
+                Components:
+                    999084be898050f8850371b3d71bd416: !TransformComponent
+                        Id: b32764ba-4719-5cd7-b374-d32cde186736
+                        Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children:
+                            589dd01fac5a5c30af05a9246e1f0e67: ref!! ba9a0db5-5dc6-5b6f-8dde-a67d42a020ea
+                            125a26d79e2e5403b092e33c061274e4: ref!! 7ae059df-3f2b-5965-abb2-0c347125cb9c
+                            256be30de8bc5cf7aed666f3c220ee38: ref!! 5159140a-ea80-5949-b3a7-2e88ae96ea6e
+                            84010f5ce9655149ae7d2d7e7443995f: ref!! f347e7b8-11c6-5915-8688-b4f3ef4949f5
+                            e7fd92fefd945b0b804994e904536fb2: ref!! 3ce37f8d-cbcc-5e9a-b763-dbe63c928b26
+                    a789aced0c135764a99559a7563fad50: !ModelComponent
+                        Id: d2a30be2-cf98-5efb-8697-d14fc6e037fe
+                        Model: a89b0e2c-a2a4-5c4a-896e-c6531d3dd104:Models/Buildings/road-crossing
+                        Materials: {}
+        -   Entity:
+                Id: 8e9b34c5-ae3f-5361-b115-bf6599b76772
+                Name: Crossing middle
+                Components:
+                    da0985de934f58c5aa977602caf523eb: !TransformComponent
+                        Id: 3ce37f8d-cbcc-5e9a-b763-dbe63c928b26
+                        Position: {X: 0.0, Y: 0.03, Z: 0.0}
+                        Rotation: {X: 0.0, Y: -0.7071068, Z: 0.0, W: 0.7071068}
+                        Scale: {X: 0.9, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    a95d8c05fa325a8590767c44fea73cd4: !ModelComponent
+                        Id: e48b3334-d844-5ddf-bb57-1d46396f7dcf
+                        Model: 8e95c351-be07-5b62-a178-922d15f257e5:CityGen/MarkupLine
+                        IsShadowCaster: false
+                        Materials:
+                            19bb45f7fdc156c8b7231177d3e299a0~0: 15b2c6b9-06c5-5c5a-8722-f03374c27930:CityGen/MarkupCrossing
+        -   Entity:
+                Id: b16d5db8-d815-549e-8c16-26d581bcc669
+                Name: Sidewalk south 2
+                Components:
+                    cb7e846365cd584da0a140f8a61715b2: !TransformComponent
+                        Id: f347e7b8-11c6-5915-8688-b4f3ef4949f5
+                        Position: {X: 0.25, Y: 0.03, Z: 0.45}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 0.5, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    fefc58a6e176583abaf25bc07dc157f6: !ModelComponent
+                        Id: f96f5698-dfe7-5436-ba3a-4647b209f2c1
+                        Model: 8e95c351-be07-5b62-a178-922d15f257e5:CityGen/MarkupLine
+                        IsShadowCaster: false
+                        Materials: {}
+        -   Entity:
+                Id: bcdef7d0-718b-5358-8060-652c81773082
+                Name: Sidewalk north 2
+                Components:
+                    da909e4aa41957ef85ebc86b45105f95: !TransformComponent
+                        Id: 7ae059df-3f2b-5965-abb2-0c347125cb9c
+                        Position: {X: 0.25, Y: 0.03, Z: -0.45}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 0.5, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    007eb460d56e589f959dcc75ea739186: !ModelComponent
+                        Id: 48b9baf5-f028-5db2-a060-2b12a67573e3
+                        Model: 8e95c351-be07-5b62-a178-922d15f257e5:CityGen/MarkupLine
+                        IsShadowCaster: false
+                        Materials: {}

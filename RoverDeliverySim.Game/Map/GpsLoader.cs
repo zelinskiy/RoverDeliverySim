@@ -24,7 +24,8 @@ namespace RoverDeliverySim;
 public class GpsLoader : AsyncScript
 {
     public (double Lat, double Lon) GpsOrigin { get; } = (51.1041661, 16.9631966);
-    public const float Scale = .5f;
+    // Scene units in a metre. MAVLink positions and speeds only fit the city at 1.
+    public const float Scale = 1f;
     public const float RoadSetback = 4f; // in real meters
     private const float MaxRoadDistance = 40f; // in real meters
     public const float RoadWidth = 6f; // in real meters

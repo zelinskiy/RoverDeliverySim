@@ -11,15 +11,12 @@ Hierarchy:
         - ref!! ddcfa817-d170-4991-8257-5292ceda03f1
         - ref!! 125e521d-89dc-4bbb-aa8f-228fc185d6f8
         - ref!! 46938bba-05fc-46d8-938e-3ee80d2cc5d5
-        - ref!! e8e1e927-81fb-4953-ae31-19f6c272fd1a
-        - ref!! 7fd2de65-77f4-4a0e-91d7-cf00205f0be9
-        - ref!! f01127ce-1bdd-4ff0-a197-ee3e5357817b
-        - ref!! 2d507826-7be8-46c5-afe4-6e72f38e1bfc
         - ref!! fac5244a-aa86-4c83-897a-ab1e895ab459
         - ref!! 507b2137-ed8b-4a41-9d04-cf93bd62f29e
         - ref!! 71677f62-7d5d-4ec1-9d5d-ab26722bfd54
-        - ref!! 288c34e1-5199-4d84-a6f1-197961a0757b
         - ref!! d089b5a6-011b-40d4-b076-83d68e91c561
+        - ref!! 390aa4c5-92cb-5b0f-838f-27f90b830c1e
+        - ref!! 21f2559e-f712-57b2-9c8a-f8665c95973e
     Parts:
         -   Entity:
                 Id: 0353d0ee-edb8-4066-9d71-b77cb03135aa
@@ -390,12 +387,7 @@ Hierarchy:
                         Position: {X: 0.0, Y: 0.0, Z: 0.0}
                         Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
                         Scale: {X: 1.0, Y: 1.0, Z: 1.0}
-                        Children:
-                            4cf66189e5dfcfa2cea253ed3a90f23b: ref!! 78faa154-7960-4adc-85d6-fce7b9a6e296
-                            43b49f9266cf36c5b303ba83f45aaa38: ref!! 136ab1b8-5152-4659-b3de-bb92953410ba
-                            dc31244410c454f24c63b69f0b873d3a: ref!! 6d1aeff4-b9cb-473f-b308-d2ffe07027c4
-                            917b3ce44e6e28e2803e8581866c1da5: ref!! 23ef4868-01a2-48e7-b0e6-33a6e61946a8
-                            eef9751d3c28df93bedd2961834bfdf4: ref!! bfe464f8-133d-481b-a8f6-1291385e3f51
+                        Children: {}
                     9f1d0497c97dde5189bccb2f6be8da34: !RoverDeliverySim.GpsLoader,RoverDeliverySim.Game
                         Id: 52b514d3-a0c2-4f64-a32a-038aaceac4d7
                         BuildingPlaceholerTemplate: ref!! eea1ed7e-72b9-492f-8690-3eb81ded0eda
@@ -484,6 +476,7 @@ Hierarchy:
                     50ab9d07393b0d80a6cff9ffb3104e4a: !BackgroundComponent
                         Id: 17aa208e-7644-48bf-8358-9def6530d73f
                         Texture: 1e6e589e-ce47-4441-a99c-c42954f37ff8:Models/Textures/Skybox texture
+                        RenderGroup: Group1
                     5733ca1e623fcf399f389e2b0e7c54ec: !LightComponent
                         Id: 783c635b-e916-4806-87d0-5d804d780822
                         Type: !LightSkybox
@@ -656,3 +649,117 @@ Hierarchy:
                         Id: efa55241-01f6-46d8-bdd9-d6876906710d
                         Model: aec8dd79-613c-4abd-a031-94de33f9cffc:Models/Buildings/road-straight
                         Materials: {}
+        -   Entity:
+                Id: 390aa4c5-92cb-5b0f-838f-27f90b830c1e
+                Name: TestBlock
+                Components:
+                    44d89969dc845e99b7d75a5990d52c9a: !TransformComponent
+                        Id: d67273a6-f826-525e-b5a5-53d2e82ff7d1
+                        Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children:
+                            b9dcd2f0d26f58c89af9f2bb610db8fc: ref!! f097b3d6-4351-45fd-9f5f-fc66c72b4ff8
+                            f8d898dede5a52db8fda974efb3484ae: ref!! f26e3a55-12f8-4c31-845a-ecbf72589bc2
+                            78f90dc5deba5df5a4f3dde7e4df7cf2: ref!! fe9149ff-0d6e-456d-9d70-e1078950652d
+                            d336539634795bcdba798fafdd0905ee: ref!! b22f812d-25ee-4d13-951d-211a0f8d3085
+                            36cd8d5dc418500c9aed8ce6bdc6f2aa: ref!! 01724a43-b70c-4912-9b1a-f9a0b9ba926a
+                            797e06c6f7ca5240bb85150c27db92e3: ref!! 78faa154-7960-4adc-85d6-fce7b9a6e296
+                            418e564f497d5f22bffbd2d16cd97c80: ref!! 136ab1b8-5152-4659-b3de-bb92953410ba
+                            d6ba43d6a5225f97ab9e4341af49d8c8: ref!! 6d1aeff4-b9cb-473f-b308-d2ffe07027c4
+                            df83ac92762759cf859198997c00d024: ref!! 23ef4868-01a2-48e7-b0e6-33a6e61946a8
+                            e0e6af226c395df18450814ad0fe4703: ref!! bfe464f8-133d-481b-a8f6-1291385e3f51
+        -   Entity:
+                Id: 21f2559e-f712-57b2-9c8a-f8665c95973e
+                Name: City
+                Components:
+                    36f850ff4e225184a45754ee9fa6c8d4: !TransformComponent
+                        Id: d8141d7a-7515-5cce-bb97-ea28065b62f3
+                        Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    9de49dad5e1759ea908de5dfdfc73b66: !RoverDeliverySim.CityGen.CityBuilder,RoverDeliverySim.Game
+                        Id: 25befe69-5c29-5e40-9fee-e7407444c4e3
+                        Ground: 826e45fa-9261-4e1f-8401-d2d05cebf8ad:Models/Ground
+                        RoadStraight: aef7980c-9bfb-5b2f-9aa3-df04b6ec67b8:CityGen/RoadStraightTile
+                        RoadCrossing: 53a9ebc5-d0e4-56e7-9e8d-dd68327c0dd8:CityGen/RoadCrossingTile
+                        RoadEnd: 5e2fb4cb-3062-5e73-8e8a-9c9ed9f5fad1:CityGen/RoadEndTile
+                        Houses:
+                            18967968cc9c517dbc3bb95ffaf61b77:
+                                Model: 1918faa0-4f85-57b8-b787-f773924fc415:Models/Suburban/house-a
+                                Kind: Detached
+                                Floors: 2
+                            2e4ab3ba807954e0a6b675e7ab38dd75:
+                                Model: e77feb7a-7ac0-5fa5-9537-fbe98fdccedb:Models/Suburban/house-b
+                                Kind: Detached
+                                Floors: 2
+                            c4798990a72a57daa1711b4207a82fa8:
+                                Model: eb7a30e1-86cd-5951-9095-8466291b7bca:Models/Suburban/house-d
+                                Kind: Detached
+                                Floors: 2
+                            91f7612bc9a15d38a2a1bd99c464c531:
+                                Model: 0139e6a0-4aab-5938-b557-72c432b2d448:Models/Suburban/house-e
+                                Kind: Detached
+                                Floors: 2
+                            1034adabd36f52dca40dee3339677a9f:
+                                Model: 71335f9a-709b-5f99-a480-7431f6af77c9:Models/Suburban/house-f
+                                Kind: Detached
+                                Floors: 2
+                            51d2d6d015a050e79b2354d7a584324a:
+                                Model: ebed08cd-b712-56e0-9e97-264c8f257a5c:Models/Suburban/house-h
+                                Kind: Detached
+                                Floors: 1
+                            8c14e3d19dc9534d9f1ae97f8d5498e2:
+                                Model: 81a53e66-6eb8-5b34-9495-67360aa89fab:Models/Suburban/house-i
+                                Kind: Detached
+                                Floors: 1
+                            537423185f9b572e803b13a8df6b5495:
+                                Model: 22a5730f-06f2-54b8-b66b-b035b1421597:Models/Suburban/house-j
+                                Kind: Detached
+                                Floors: 2
+                            03f52f0694dd539689cfe1719e82cc95:
+                                Model: aaef7e77-0644-501e-b2b0-5cd057ee6e59:Models/Suburban/house-k
+                                Kind: Detached
+                                Floors: 2
+                            206004acb94d5442bdfcf3085f463f56:
+                                Model: a1600113-f646-5a24-b2d0-975c0ce50ef5:Models/Suburban/house-l
+                                Kind: Detached
+                                Floors: 2
+                            f2ee95f933515907b00591c7c3cfafd7:
+                                Model: ce3af53d-e751-5ad9-8b84-e97971fa8a26:Models/Suburban/house-m
+                                Kind: Detached
+                                Floors: 1
+                            7df8746f632b58099caca7e0fb047ed4:
+                                Model: a147b672-fd4f-5ed1-8b04-4e03d63a83c9:Models/Suburban/house-n
+                                Kind: Detached
+                                Floors: 2
+                            9673cd57d8d654d2b1cb2cbe2237232e:
+                                Model: eea49586-3a78-53d7-9f58-3a78fd53c6aa:Models/Suburban/house-p
+                                Kind: Detached
+                                Floors: 2
+                            84f6627b10aa59faafbb3b6b74141dad:
+                                Model: d8cb65d7-e2d3-58bb-865f-250a65d49431:Models/Suburban/house-r
+                                Kind: Detached
+                                Floors: 2
+                            0c8708075ead511a9f22d971a96f6b2b:
+                                Model: b90cb24d-2de8-569b-bd5d-bb47151fdd3c:Models/Suburban/house-t
+                                Kind: Detached
+                                Floors: 2
+                            558fa8f5a8975b6a8165f530cf9bfc8d:
+                                Model: 4eb338c7-e67e-5ad7-9c74-1f50cf30f2a6:Models/Suburban/house-u
+                                Kind: Detached
+                                Floors: 2
+                            3bbd4879aa085065910aa11bc851088b:
+                                Model: aaef7e77-0644-501e-b2b0-5cd057ee6e59:Models/Suburban/house-k
+                                Kind: Row
+                                Floors: 2
+                            cf4a1f65210e5ba6b5200d989120d2d5:
+                                Model: cacf9db8-2fb8-5ba4-a897-67553acc7cd1:Models/Commercial/commercial-c
+                                Kind: Row
+                                Floors: 2
+                            7b15a15ff37d5950a7db93e938635de0:
+                                Model: ffbbedd1-3536-5a06-9d0d-149a1d6caec2:Models/Commercial/commercial-j
+                                Kind: Panel
+                                Floors: 4
+                        TestBlock: ref!! 390aa4c5-92cb-5b0f-838f-27f90b830c1e

@@ -37,9 +37,31 @@ dotnet run --project RoverDeliverySim.Windows
 
 Or open `RoverDeliverySim.slnx` in Visual Studio and run `RoverDeliverySim.Windows` (it is the startup project). The main scene is `RoverDeliverySim.Game/Assets/MainScene.sdscene`.
 
+### Tests
+
+```powershell
+dotnet test RoverDeliverySim.Tests
+```
+
+`PositionTests` check that the same GPS point is the same place for the rover (MAVLink), the city on the scene, the exported map and the map tiles.
+
 ### Map data
 
-The map is loaded from `RoverDeliverySim.Game/Data/muchobor.map.json`. A second file, `Data/muchobor.json`, is git-ignored (TBD: what it contains and where to get it).
+The source geodata (`gis_streets.geojson`, `gis_addresses.geojson`, `osm.json`) lives in `RoverDeliverySim.Game/Data/`, is git-ignored and is downloaded by the script below for the area in `Utils/operational_area.txt`. TBD: the scene loader is being rewritten for these files (city generation work, see `RoverDeliverySim.Game/CityGen/README.md`).
+
+#### Downloading source data for an operational area
+
+`Utils/FetchGisData.cs` downloads the raw source data for an area described by a text file (needs .NET 10 SDK or newer, no project required):
+
+```powershell
+dotnet run Utils/FetchGisData.cs -- Utils/operational_area.txt RoverDeliverySim.Game/Data
+```
+
+- Input: a text file with one `<lat> <lon>` vertex (WGS84) per line, `#` starts a comment line. 3 or more vertices make a polygon (closed automatically), exactly 2 vertices make a bounding box (south-west corner, then north-east corner). `pharmacy: <street> <house number>` lines are used by the city generation, the script ignores them. See `Utils/operational_area.txt` for the example (Muchobor, Wroclaw).
+- Output folder (optional, default: next to the area file): `gis_streets.geojson` and `gis_addresses.geojson` from the Wroclaw GIS (layers `ulice` and `punkty_adresowe`), and `osm.json` from Overpass (highways, buildings, crossings, kerbs, address nodes).
+- Public Overpass servers are sometimes overloaded; the script tries three servers in turn, and if all fail, re-run it later.
+
+The city generation pipeline that uses this data is described in `RoverDeliverySim.Game/CityGen/README.md`.
 
 ### Connecting QGroundControl (MAVLink)
 

@@ -232,7 +232,7 @@ Game: !Stride.Rendering.Compositing.SceneCameraRenderer,Stride.Engine
                     Id: 92a0c1b3-49bd-4678-9afe-f46bfc126aed
                     Camera: ref!! aa64ca60-45ba-479a-9a64-0944ddf82284
                     Child: !Stride.Rendering.Compositing.ForwardRenderer,Stride.Engine ref!! 1e9fcca1-d51e-4f74-94ea-cbf1bed9c865
-                    RenderMask: All
+                    RenderMask: Group0
             6bfb66393ff096bb250849c8abb1f3f5*: !Stride.Rendering.Compositing.RenderTextureSceneRenderer,Stride.Rendering
                 Id: cdf3f622-6ef2-4758-9044-744f354aab00
                 RenderTexture: 321fd0a7-0027-487f-b2ee-f69e0807554b:Models/Textures/RoverCameraRenderTexture

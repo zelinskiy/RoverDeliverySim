@@ -1,0 +1,70 @@
+!PrefabAsset
+Id: 5e2fb4cb-3062-5e73-8e8a-9c9ed9f5fad1
+SerializedVersion: {Stride: 3.1.0.1}
+Tags: []
+Hierarchy:
+    RootParts:
+        - ref!! 59952ff4-7f9f-5384-b000-7dfe2e5ac7b2
+    Parts:
+        -   Entity:
+                Id: 2cb64a24-93b3-51a1-875b-46e266668a50
+                Name: Sidewalk around 1
+                Components:
+                    ab2778855d3d5b7d8dd7f6572d5c01e2: !TransformComponent
+                        Id: 46b651f7-338e-55bc-96e7-7201302c7276
+                        Position: {X: 0.025, Y: 0.03, Z: -0.45}
+                        Rotation: {X: 0.0, Y: -1.0, Z: 0.0, W: 0.0}
+                        Scale: {X: 0.95, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    66451c49ff125b0f8a6247d7d50c1335: !ModelComponent
+                        Id: 245380c3-fc9b-5a08-9920-b2db6f621a47
+                        Model: 8e95c351-be07-5b62-a178-922d15f257e5:CityGen/MarkupLine
+                        IsShadowCaster: false
+                        Materials: {}
+        -   Entity:
+                Id: 37cf7adb-73ff-5a1b-b0a9-cf5b67d1ef74
+                Name: Sidewalk around 2
+                Components:
+                    da6e1c527ff054d3bed8a32627f8d75c: !TransformComponent
+                        Id: 8d5ad0da-ed55-5ca0-b03e-75142b4c9366
+                        Position: {X: -0.45, Y: 0.03, Z: 0.0}
+                        Rotation: {X: 0.0, Y: -0.7071068, Z: 0.0, W: 0.7071068}
+                        Scale: {X: 0.9, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    e78afc811a605823b2fff16e899f3ee1: !ModelComponent
+                        Id: b2a943c3-25b6-5a26-83df-b04eafe49bbd
+                        Model: 8e95c351-be07-5b62-a178-922d15f257e5:CityGen/MarkupLine
+                        IsShadowCaster: false
+                        Materials: {}
+        -   Entity:
+                Id: 59952ff4-7f9f-5384-b000-7dfe2e5ac7b2
+                Name: RoadEndTile
+                Components:
+                    e63f6390d048581ebad7895ced424170: !TransformComponent
+                        Id: 20411208-073b-5809-888a-0a9af6aceb42
+                        Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children:
+                            f8955a67748f5116a43b9807dbc7c6c7: ref!! 46b651f7-338e-55bc-96e7-7201302c7276
+                            0b8af45d31725ca8a581b83124215fde: ref!! 8d5ad0da-ed55-5ca0-b03e-75142b4c9366
+                            862ab667a4bc52b3aaf72656a78413fd: ref!! 5a21a17e-75f5-5955-806b-cc095d9188f0
+                    5e487602b17f50b281e359894efc90ee: !ModelComponent
+                        Id: 66d1ea50-a2ba-5682-9ec0-3a81aff4be21
+                        Model: cc34f561-f118-55dc-96b7-4408c0ba5145:Models/Buildings/road-end
+                        Materials: {}
+        -   Entity:
+                Id: 89344f67-bca3-5968-afa2-66f88141d073
+                Name: Sidewalk around 3
+                Components:
+                    7546b693ddc15dbd9ee3bf82bf441c52: !TransformComponent
+                        Id: 5a21a17e-75f5-5955-806b-cc095d9188f0
+                        Position: {X: 0.025, Y: 0.03, Z: 0.45}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 0.95, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    7e053f9d1b4a5217aeeb14c0aee24bc1: !ModelComponent
+                        Id: adcb7e70-ea79-599a-a3df-75d4e0edd531
+                        Model: 8e95c351-be07-5b62-a178-922d15f257e5:CityGen/MarkupLine
+                        IsShadowCaster: false
+                        Materials: {}

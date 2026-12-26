@@ -96,22 +96,14 @@ public class SaveMapImageScript : AsyncScript
 
     private void MoveToWebMercatorPos(int x, int y, int z)
     {
-        const double originShift = Math.PI * 6378137.0;
-        double resolution = (2.0 * originShift) / (256.0 * Math.Pow(2, z));
-
-        // Tile centre in Mercator meters (XYZ: Y grows southward)
-        double tileMx = (x * 256.0 + 128.0) * resolution - originShift;
-        double tileMy = originShift - (y * 256.0 + 128.0) * resolution; // northing
-
-        double k = Math.Cos(PositionUtils.SceneOriginGPS.Lat * Math.PI / 180.0);
-
-        double east = (tileMx - PositionUtils.SceneOriginMercator.Lat) * k;   // ground meters
-        double north = (tileMy - PositionUtils.SceneOriginMercator.Lon) * k;
-
+        var (min, max) = PositionUtils.MapTileToStride(x, y, z);
+        var (center, size) = ((min + max) / 2, max - min);
         var camera = Entity.Get<CameraComponent>();
-        Entity.Transform.Position = new Vector3((float)east, 500f, (float)(-north));
-        camera.OrthographicSize = (float)(256.0 * resolution * k);
-        Log.Info($"Moved map view camera to E={east}, N={north}");
+        Entity.Transform.Position = new Vector3(center.X, 500f, center.Y);
+        camera.OrthographicSize = size.Y;
+        // Slightly off 1: a degree of latitude and a degree of longitude are not stretched equally on a web map.
+        camera.AspectRatio = size.X / size.Y;
+        Log.Info($"Moved map view camera to {center}");
     }
 
     private byte[] GetTileShot(string tilePath)

@@ -685,6 +685,8 @@ Hierarchy:
                         RoadStraight: aef7980c-9bfb-5b2f-9aa3-df04b6ec67b8:CityGen/RoadStraightTile
                         RoadCrossing: 53a9ebc5-d0e4-56e7-9e8d-dd68327c0dd8:CityGen/RoadCrossingTile
                         RoadEnd: 5e2fb4cb-3062-5e73-8e8a-9c9ed9f5fad1:CityGen/RoadEndTile
+                        Footpath: b28adfff-b6b0-4f47-a86e-37740aa2578c:Models/Suburban/path-long
+                        Driveway: 0da1cac4-35ff-47d2-82e5-3f656a4c095f:Models/Suburban/driveway-long
                         Houses:
                             18967968cc9c517dbc3bb95ffaf61b77:
                                 Model: 1918faa0-4f85-57b8-b787-f773924fc415:Models/Suburban/house-a

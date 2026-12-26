@@ -33,6 +33,10 @@ public class CityBuilder : AsyncScript
     private const float RoadHeight = 0.01f;
     private const float SidewalkHeight = 0.02f;
 
+    // Tops of the paths, scene units. Sidewalks hide the ends of the paths, footpaths lie over driveways.
+    private const float DrivewayHeight = 0.012f;
+    private const float FootpathHeight = 0.015f;
+
     // Places of the plain colours in the texture of the kenney road tiles.
     private static readonly Vector2 SidewalkColor = new(0.4688f, 0.525f);
     private static readonly Vector2 KerbColor = new(0.4688f, 0.725f);
@@ -44,6 +48,9 @@ public class CityBuilder : AsyncScript
     public Prefab? RoadStraight;
     public Prefab? RoadCrossing;
     public Prefab? RoadEnd;
+    // Suburban models at the scale of the houses, their length is along local Z.
+    public Model? Footpath;
+    public Model? Driveway;
     public List<CityHouseModel> Houses = [];
     // Parent of the hand-made entities that stand where the city goes, removed as soon as the city is ready.
     public Entity? TestBlock;
@@ -51,6 +58,7 @@ public class CityBuilder : AsyncScript
     public override async Task Execute()
     {
         if (Ground is null || RoadStraight is null || RoadCrossing is null || RoadEnd is null
+            || Footpath is null || Driveway is null
             || Enum.GetValues<BuildingKind>().Any(kind => !Houses.Any(h => h.Kind == kind))
             || Houses.Any(h => h.Model is null || h.Floors < 1))
         {
@@ -87,6 +95,14 @@ public class CityBuilder : AsyncScript
         AddModel("Junctions", BuildJunctions(layout.Junctions, tileModels[RoadTile.Straight].Materials[0]));
         foreach (var house in layout.Houses)
             AddHouse(house);
+        // Sidewalks and crossings are parts of the road tiles.
+        var paths = footways.Graph.Paths.ToLookup(p => p.Kind);
+        AddPaths(paths: paths[PathKind.Driveway], name: "Driveways", model: Driveway, height: DrivewayHeight);
+        AddPaths(
+            paths: paths[PathKind.Footpath].Concat(paths[PathKind.Access]),
+            name: "Footpaths",
+            model: Footpath,
+            height: FootpathHeight);
         AddGround(layout);
         Log.Info($"Built {layout.Tiles.Count} road tiles, {layout.Junctions.Count} junctions, {layout.Houses.Count} houses, " +
             $"{footways.Entrances.Count} doors");
@@ -183,6 +199,35 @@ public class CityBuilder : AsyncScript
         entity.Transform.Rotation = Quaternion.RotationY(MathF.Atan2(-house.Front.X, -house.Front.Y));
         entity.Transform.Scale = GpsLoader.Scale
             * new Vector3(house.Width / size.Width, house.Height / size.Height, house.Depth / size.Depth);
+    }
+
+    // All paths of one model are one entity: there are too many of them to draw one by one.
+    private void AddPaths(IEnumerable<PathEdge> paths, string name, Model model, float height)
+    {
+        var size = model.BoundingBox.Maximum - model.BoundingBox.Minimum;
+        var width = size.X * HouseFitter.ModelUnit;
+        var instances = new InstancingUserArray();
+        instances.UpdateWorldMatrices(paths.Select(ToWorld).ToArray());
+        AddModel(name, model).Add(new InstancingComponent { Type = instances });
+
+        Matrix ToWorld(PathEdge path)
+        {
+            var direction = Vector2.Normalize(path.To.Position - path.From.Position);
+            var begin = path.From.Position - direction * Overlap(path.From);
+            var end = path.To.Position + direction * Overlap(path.To);
+            var scale = new Vector3(
+                width * GpsLoader.Scale / size.X,
+                (height - GroundHeight) / size.Y,
+                Vector2.Distance(begin, end) * GpsLoader.Scale / size.Z);
+            // Turns local +Z to the direction of the path.
+            return Matrix.Scaling(scale)
+                * Matrix.RotationY(MathF.Atan2(direction.X, direction.Y))
+                * Matrix.Translation(ToScene((begin + end) / 2, GroundHeight));
+        }
+
+        // Half of the width more closes the gaps at bends. At a sidewalk it would stick out on the road.
+        float Overlap(CityNode node) =>
+            node.Edges.OfType<PathEdge>().Any(e => e.Kind is PathKind.Sidewalk or PathKind.Crossing) ? 0 : width / 2;
     }
 
     private void AddGround(CityLayout layout)

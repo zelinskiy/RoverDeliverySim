@@ -1,0 +1,13 @@
+!Model
+Id: 0da1cac4-35ff-47d2-82e5-3f656a4c095f
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Models/Suburban/driveway-long.glb
+Skeleton: null
+PivotPosition: {X: 0.0, Y: 0.0, Z: 0.0}
+Materials:
+    d4957fd9b65a5e1ea7ecb2c1fc1711f7:
+        Name: colormap
+        MaterialInstance:
+            Material: f99254cc-0ed4-5487-b143-43e35e2a196d:Models/Suburban/SuburbanMaterial
+Modifiers: {}

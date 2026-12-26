@@ -12,11 +12,11 @@ Hierarchy:
         - ref!! 125e521d-89dc-4bbb-aa8f-228fc185d6f8
         - ref!! 46938bba-05fc-46d8-938e-3ee80d2cc5d5
         - ref!! fac5244a-aa86-4c83-897a-ab1e895ab459
-        - ref!! 507b2137-ed8b-4a41-9d04-cf93bd62f29e
         - ref!! 71677f62-7d5d-4ec1-9d5d-ab26722bfd54
         - ref!! d089b5a6-011b-40d4-b076-83d68e91c561
         - ref!! 390aa4c5-92cb-5b0f-838f-27f90b830c1e
         - ref!! 21f2559e-f712-57b2-9c8a-f8665c95973e
+        - ref!! a816ca58-b772-4364-8c43-41d74558a1cc
     Parts:
         -   Entity:
                 Id: 0353d0ee-edb8-4066-9d71-b77cb03135aa
@@ -56,6 +56,7 @@ Hierarchy:
                         Children: {}
                     b547bc4fbd592405714cb334af4fc699: !ModelComponent
                         Id: 3ff31352-c41d-4ca5-9f99-236dab7c0689
+                        Enabled: false
                         Model: aec8dd79-613c-4abd-a031-94de33f9cffc:Models/Buildings/road-straight
                         Materials: {}
         -   Folder: null
@@ -71,6 +72,7 @@ Hierarchy:
                         Children: {}
                     43f35325cc7db31ecbabe4f49d06c896: !ModelComponent
                         Id: f3caf462-b29c-4332-a6d2-3644e38dfe17
+                        Enabled: false
                         Model: ff5f3f88-f4d1-4b26-ae0c-27d6a56be34d:Models/Buildings/road-crossroad-path
                         Materials: {}
         -   Entity:
@@ -188,6 +190,7 @@ Hierarchy:
                         Children: {}
                     21a8309fd43a197b092213e8c068984c: !ModelComponent
                         Id: adc5df17-648b-4ccf-b8de-b9d72140331a
+                        Enabled: false
                         Model: bbe512fd-61c5-42d9-b492-e0d9719efa03:Models/Sphere
                         IsShadowCaster: false
                         Materials:
@@ -205,6 +208,7 @@ Hierarchy:
                         Children: {}
                     43f35325cc7db31ecbabe4f49d06c896: !ModelComponent
                         Id: a9ce6c70-adf9-4117-b4e4-a1e18388ad57
+                        Enabled: false
                         Model: ff5f3f88-f4d1-4b26-ae0c-27d6a56be34d:Models/Buildings/road-crossroad-path
                         Materials: {}
         -   Entity:
@@ -248,6 +252,7 @@ Hierarchy:
                         Children: {}
                     efaa330fdd8af3bcbfd57afb51ecda05: !ModelComponent
                         Id: f94e9806-3f65-4fb9-89bd-61d7d51ada0c
+                        Enabled: false
                         Model: 7f701b2c-cca0-4476-bf91-ed7fd1a8a5d7:Models/Buildings/building-type-e
                         Materials: {}
         -   Entity:
@@ -262,6 +267,7 @@ Hierarchy:
                         Children: {}
                     b547bc4fbd592405714cb334af4fc699: !ModelComponent
                         Id: bc69374f-9583-4141-a287-b4b1c8b2f600
+                        Enabled: false
                         Model: aec8dd79-613c-4abd-a031-94de33f9cffc:Models/Buildings/road-straight
                         Materials: {}
         -   Entity:
@@ -276,6 +282,7 @@ Hierarchy:
                         Children: {}
                     43f35325cc7db31ecbabe4f49d06c896: !ModelComponent
                         Id: b477d98e-c354-4afd-b1a7-66ae9d0f827a
+                        Enabled: false
                         Model: ff5f3f88-f4d1-4b26-ae0c-27d6a56be34d:Models/Buildings/road-crossroad-path
                         Materials: {}
         -   Entity:
@@ -319,6 +326,7 @@ Hierarchy:
                         Children: {}
                     21a8309fd43a197b092213e8c068984c: !ModelComponent
                         Id: b64a19ab-b9d3-4c8c-8afe-002d6266cae4
+                        Enabled: false
                         Model: bbe512fd-61c5-42d9-b492-e0d9719efa03:Models/Sphere
                         IsShadowCaster: false
                         Materials:
@@ -348,6 +356,7 @@ Hierarchy:
                         Children: {}
                     2b33a8b6669bb25192f1aac6d104f968: !ModelComponent
                         Id: fb718fda-4d4f-49f7-9a83-722ad5d18a06
+                        Enabled: false
                         Model: 31fac60b-f8ec-439f-a1ad-4633cb39df72:Models/Buildings/GpsRoad
                         Materials: {}
         -   Entity:
@@ -362,6 +371,7 @@ Hierarchy:
                         Children: {}
                     43f35325cc7db31ecbabe4f49d06c896: !ModelComponent
                         Id: 6c58fcd9-3ed6-4e2e-a871-73b8ce148acb
+                        Enabled: false
                         Model: ff5f3f88-f4d1-4b26-ae0c-27d6a56be34d:Models/Buildings/road-crossroad-path
                         Materials: {}
         -   Entity:
@@ -376,6 +386,7 @@ Hierarchy:
                         Children: {}
                     b547bc4fbd592405714cb334af4fc699: !ModelComponent
                         Id: 728f1380-61f5-45d0-b520-996b79d56380
+                        Enabled: false
                         Model: aec8dd79-613c-4abd-a031-94de33f9cffc:Models/Buildings/road-straight
                         Materials: {}
         -   Entity:
@@ -406,6 +417,7 @@ Hierarchy:
                         Children: {}
                     efaa330fdd8af3bcbfd57afb51ecda05: !ModelComponent
                         Id: 59ea7302-1ddb-4954-926c-530cea8038b8
+                        Enabled: false
                         Model: 7f701b2c-cca0-4476-bf91-ed7fd1a8a5d7:Models/Buildings/building-type-e
                         Materials: {}
         -   Entity:
@@ -420,6 +432,7 @@ Hierarchy:
                         Children: {}
                     749cce20152a986d25f2e2c8293d17e1: !ModelComponent
                         Id: 22c65329-ee0b-43c6-9897-cb01d8b61de1
+                        Enabled: false
                         Model: 8cf43d72-7371-4a9a-bd91-517e5c439879:Models/Buildings/GpsBuilding
                         Materials: {}
         -   Entity:
@@ -434,6 +447,7 @@ Hierarchy:
                         Children: {}
                     21a8309fd43a197b092213e8c068984c: !ModelComponent
                         Id: 0fd98d2a-a6e1-4c31-901e-b6c8dd7613bd
+                        Enabled: false
                         Model: bbe512fd-61c5-42d9-b492-e0d9719efa03:Models/Sphere
                         IsShadowCaster: false
                         Materials:
@@ -461,6 +475,7 @@ Hierarchy:
                         Children: {}
                     b547bc4fbd592405714cb334af4fc699: !ModelComponent
                         Id: 34b7faf4-47f3-4483-b399-8868ee641e0d
+                        Enabled: false
                         Model: aec8dd79-613c-4abd-a031-94de33f9cffc:Models/Buildings/road-straight
                         Materials: {}
         -   Entity:
@@ -571,6 +586,7 @@ Hierarchy:
                         Children: {}
                     3953b00c360313da51b413bde95e8125: !ModelComponent
                         Id: 5b560ea4-c44f-4d86-815c-a632a19ea5ee
+                        Enabled: false
                         Model: 2a28c0d0-8a7c-434e-93ba-47045e557e29:Models/Buildings/building-h
                         Materials: {}
         -   Entity:
@@ -585,6 +601,7 @@ Hierarchy:
                         Children: {}
                     efaa330fdd8af3bcbfd57afb51ecda05: !ModelComponent
                         Id: 8e5c2e79-4692-42e2-a5d3-fa9b33f0f79e
+                        Enabled: false
                         Model: 7f701b2c-cca0-4476-bf91-ed7fd1a8a5d7:Models/Buildings/building-type-e
                         Materials: {}
         -   Folder: null
@@ -600,6 +617,7 @@ Hierarchy:
                         Children: {}
                     efaa330fdd8af3bcbfd57afb51ecda05: !ModelComponent
                         Id: 48d6c3f8-0c20-4a3a-b459-dc66526c2059
+                        Enabled: false
                         Model: 7f701b2c-cca0-4476-bf91-ed7fd1a8a5d7:Models/Buildings/building-type-e
                         Materials: {}
         -   Entity:
@@ -647,6 +665,7 @@ Hierarchy:
                         Children: {}
                     b547bc4fbd592405714cb334af4fc699: !ModelComponent
                         Id: efa55241-01f6-46d8-bdd9-d6876906710d
+                        Enabled: false
                         Model: aec8dd79-613c-4abd-a031-94de33f9cffc:Models/Buildings/road-straight
                         Materials: {}
         -   Entity:
@@ -659,6 +678,7 @@ Hierarchy:
                         Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
                         Scale: {X: 1.0, Y: 1.0, Z: 1.0}
                         Children:
+                            e82fe282fa194a2b86ccc6812c39fbbf: ref!! 2230b9c0-df68-4fb2-873d-dccf6beaf9df
                             b9dcd2f0d26f58c89af9f2bb610db8fc: ref!! f097b3d6-4351-45fd-9f5f-fc66c72b4ff8
                             f8d898dede5a52db8fda974efb3484ae: ref!! f26e3a55-12f8-4c31-845a-ecbf72589bc2
                             78f90dc5deba5df5a4f3dde7e4df7cf2: ref!! fe9149ff-0d6e-456d-9d70-e1078950652d
@@ -765,3 +785,17 @@ Hierarchy:
                                 Kind: Panel
                                 Floors: 4
                         TestBlock: ref!! 390aa4c5-92cb-5b0f-838f-27f90b830c1e
+        -   Entity:
+                Id: a816ca58-b772-4364-8c43-41d74558a1cc
+                Name: LoadingScreen
+                Components:
+                    1ff98a651a994bc09a1eb6df2cb2aee6: !TransformComponent
+                        Id: 72a0d80f-b27c-48b3-8ed3-fdb5cdfbfe47
+                        Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    22d7fc6e5b324cb28d31e29d3e4ee12b: !RoverDeliverySim.LoadingScreen,RoverDeliverySim.Game
+                        Id: adff194a-17c5-41a5-b8a9-e9f456c40e30
+                        City: ref!! 25befe69-5c29-5e40-9fee-e7407444c4e3
+                        Font: c90f3988-0544-4cbe-993f-13af7d9c23c6:/Stride.Engine/StrideDefaultFont

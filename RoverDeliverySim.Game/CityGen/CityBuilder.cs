@@ -55,7 +55,23 @@ public class CityBuilder : AsyncScript
     // Parent of the hand-made entities that stand where the city goes, removed as soon as the city is ready.
     public Entity? TestBlock;
 
+    // Also true when the city could not be built.
+    [DataMemberIgnore]
+    public bool IsFinished { get; private set; }
+
     public override async Task Execute()
+    {
+        try
+        {
+            await BuildAsync();
+        }
+        finally
+        {
+            IsFinished = true;
+        }
+    }
+
+    private async Task BuildAsync()
     {
         if (Ground is null || RoadStraight is null || RoadCrossing is null || RoadEnd is null
             || Footpath is null || Driveway is null

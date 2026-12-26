@@ -240,7 +240,7 @@ Game: !Stride.Rendering.Compositing.SceneCameraRenderer,Stride.Engine
                     Id: 2a63293a-6fb4-447e-bb7c-01baf6b3074f
                     Camera: ref!! 70473741-f794-4f0c-9c2d-91c32f3eff3b
                     Child: !Stride.Rendering.Compositing.ForwardRenderer,Stride.Engine ref!! 1e9fcca1-d51e-4f74-94ea-cbf1bed9c865
-                    RenderMask: All
+                    RenderMask: Group0, Group1
             c184a8f93954b6aa2268b575bbf0ba96*: !Stride.Rendering.Compositing.DebugRenderer,Stride.Rendering ref!! 8ee306ed-c9d3-4231-8c44-60347abd9dba
             2d4bb3c5052e40de1bec025ee519236a*: !Stride.Rendering.Compositing.ForwardRenderer,Stride.Engine ref!! 7c5bbbf7-5b6e-4a45-8759-9fb39343791b
             01d338078e9b21121ead0868932613dd: ~(Deleted)

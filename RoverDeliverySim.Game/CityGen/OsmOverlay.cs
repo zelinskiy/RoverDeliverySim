@@ -89,7 +89,7 @@ internal static class OsmOverlay
         return (ways, crossings);
     }
 
-    private static Vector2 ToMetres(JsonElement point) => PositionUtils.StrideFromGeoJson(
+    private static Vector2 ToMetres(JsonElement point) => PositionUtils.MetresFromGeoJson(
         lat: point.GetProperty("lat").GetDouble(),
         lon: point.GetProperty("lon").GetDouble());
 

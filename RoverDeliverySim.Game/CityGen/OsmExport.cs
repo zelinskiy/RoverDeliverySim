@@ -153,7 +153,7 @@ internal sealed class OsmExport
 
         foreach (var node in nodes)
         {
-            var (latE7, lonE7, _, _) = PositionUtils.StrideToMavlink(new Vector3(node.Position.X, 0, node.Position.Y));
+            var (latE7, lonE7, _, _) = PositionUtils.MetresToMavlink(new Vector3(node.Position.X, 0, node.Position.Y));
             xml.WriteStartElement("node");
             WriteId(node.Id);
             xml.WriteAttributeString("lat", ToDegrees(latE7));

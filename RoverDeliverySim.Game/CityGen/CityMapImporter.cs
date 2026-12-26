@@ -211,7 +211,7 @@ internal static class CityMapImporter
     }
 
     // GeoJSON coordinates are X = lon, Y = lat.
-    private static Vector2 ToMetres(Coordinate c) => PositionUtils.StrideFromGeoJson(lat: c.Y, lon: c.X);
+    private static Vector2 ToMetres(Coordinate c) => PositionUtils.MetresFromGeoJson(lat: c.Y, lon: c.X);
 
     private static string Attr(IFeature feature, string name) =>
         feature.Attributes.Exists(name) && feature.Attributes[name] is { } value

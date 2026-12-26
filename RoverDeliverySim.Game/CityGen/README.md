@@ -16,7 +16,7 @@ City generation pipeline. One file per stage, namespace `RoverDeliverySim.CityGe
 5. `CityRepair`: builds one connected footway network from the placed tiles and OpenStreetMap paths and links the door of every address to it, see "Footway network".
 6. `OsmExport`: writes the generated city to `Data/city.osm` next to the program, see "Exported map".
 7. `OsmServer`: static content server for the generated layout.
-8. `CityBuilder`: the only Stride-dependent class. A script on the `City` entity of `MainScene`: runs stages 1 to 6 at start and adds the result as children of its entity, at real size: 1 scene unit is 1 m (`GpsLoader.Scale`), so the GPS positions of the rover fit the city. The footway network is not drawn, it only goes to the exported map. As soon as the city is ready, the hand-made test block (all of it is under the `TestBlock` entity) is removed from the running scene, the scene file keeps it. The `Ground` entity stays, the rover stands on its collider.
+8. `CityBuilder`: the only Stride-dependent class. A script on the `City` entity of `MainScene`: runs stages 1 to 6 at start and adds the result as children of its entity, at half of the real size (`GpsLoader.Scale`): one scene unit is 2 real metres. The rover model is not scaled. MAVLink positions and speeds are converted to real metres, so the GPS positions of the rover fit the city. The footway network is not drawn, it only goes to the exported map. As soon as the city is ready, the hand-made test block (all of it is under the `TestBlock` entity) is removed from the running scene, the scene file keeps it. The `Ground` entity stays, the rover stands on its collider.
 
 ## Which buildings are houses
 

@@ -50,7 +50,7 @@ internal sealed class OperationalArea
                 || !double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var lat)
                 || !double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var lon))
                 throw new InvalidDataException($"{path}: expected '<lat> <lon>', got '{line}'");
-            var metres = PositionUtils.StrideFromGeoJson(lat: lat, lon: lon);
+            var metres = PositionUtils.MetresFromGeoJson(lat: lat, lon: lon);
             ring.Add(new Coordinate(metres.X, metres.Y));
         }
 

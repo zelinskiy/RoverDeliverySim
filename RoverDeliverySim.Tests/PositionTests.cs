@@ -10,8 +10,8 @@ namespace RoverDeliverySim.Tests;
 // One GPS point must be the same place for the rover, the city on the scene, the exported map and the map tiles.
 public class PositionTests
 {
-    private const float MaxError = 0.03f; // metres, degE7 coordinates are 1 cm apart
-    private const float MaxTileError = 0.1f; // metres, a tile is drawn flat
+    private const float MaxError = 0.03f; // scene units, degE7 coordinates are 1 cm apart
+    private const float MaxTileError = 0.1f; // scene units, a tile is drawn flat
 
     // Latitude and longitude: the origin of the scene and the edges of the city.
     public static TheoryData<double, double> Points => new()
@@ -38,7 +38,7 @@ public class PositionTests
     [MemberData(nameof(Points))]
     public void CityStandsWhereTheRoverDrives(double lat, double lon)
     {
-        var metres = PositionUtils.StrideFromGeoJson(lat: lat, lon: lon);
+        var metres = PositionUtils.MetresFromGeoJson(lat: lat, lon: lon);
 
         AssertClose(RoverAt(lat, lon), CityBuilder.ToScene(metres, 0), MaxError);
     }
@@ -47,7 +47,7 @@ public class PositionTests
     [MemberData(nameof(Points))]
     public void MissionToExportedDoorEndsAtTheDoorOnTheScene(double lat, double lon)
     {
-        var door = PositionUtils.StrideFromGeoJson(lat: lat, lon: lon);
+        var door = PositionUtils.MetresFromGeoJson(lat: lat, lon: lon);
 
         var (exportedLat, exportedLon) = ExportDoor(door);
 

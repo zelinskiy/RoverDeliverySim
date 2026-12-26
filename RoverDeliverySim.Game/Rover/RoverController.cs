@@ -312,7 +312,7 @@ public class RoverController : SyncScript
         if (forward.LengthSquared() < 1e-6f) return;
         forward.Normalize();
 
-        Vector3 velocity = forward * Math.Clamp(command.Vx, -MoveSpeed, MoveSpeed);
+        Vector3 velocity = forward * Math.Clamp(command.Vx * GpsLoader.Scale, -MoveSpeed, MoveSpeed);
         velocity.Y = _rigidBody.LinearVelocity.Y;
         _rigidBody.LinearVelocity = velocity;
 

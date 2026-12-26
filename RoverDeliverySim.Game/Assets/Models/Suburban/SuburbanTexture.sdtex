@@ -1,0 +1,7 @@
+!Texture
+Id: 2b83115c-ed77-5c25-8f95-9ddecb41bd29
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Models/Suburban/colormap_suburban.png
+Type: !ColorTextureType
+    ColorKeyColor: {R: 255, G: 0, B: 255, A: 255}

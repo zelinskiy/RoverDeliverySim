@@ -9,6 +9,9 @@
 	<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="RoverDeliverySim.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Asv.Mavlink" Version="4.4.4" />
     <PackageReference Include="RenodeExternalControl.Client" Version="0.1.0" />
     <PackageReference Include="NetTopologySuite" Version="2.6.0" />
@@ -25,6 +28,9 @@
 
   <ItemGroup>
 	<None Include="Data/*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	</None>
+	<None Include="..\Utils\operational_area.txt" Link="Data\operational_area.txt">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	</None>
   </ItemGroup>

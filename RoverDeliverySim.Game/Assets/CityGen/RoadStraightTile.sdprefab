@@ -1,0 +1,54 @@
+!PrefabAsset
+Id: aef7980c-9bfb-5b2f-9aa3-df04b6ec67b8
+SerializedVersion: {Stride: 3.1.0.1}
+Tags: []
+Hierarchy:
+    RootParts:
+        - ref!! 32bf5756-fe15-5435-8642-ab6f43040c0f
+    Parts:
+        -   Entity:
+                Id: 32bf5756-fe15-5435-8642-ab6f43040c0f
+                Name: RoadStraightTile
+                Components:
+                    8bf0ce447a935d4688cc3e7c3a32887d: !TransformComponent
+                        Id: 2141465f-3b13-5146-bf02-46a30e2fc85d
+                        Position: {X: 0.0, Y: 0.0, Z: 0.0}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children:
+                            0f2a51baa70f5ce0951bcef3f754f0b5: ref!! 6aac5ffc-868f-5fde-9c72-0193dc1b9eab
+                            f4af805b0ba952db8cb2abab7653eeff: ref!! e565c49b-9031-5473-9f7a-89272acc4580
+                    8e12feef13f85b66a452778fd4a339be: !ModelComponent
+                        Id: 12182af2-918c-5651-a272-62734e9bcf70
+                        Model: aec8dd79-613c-4abd-a031-94de33f9cffc:Models/Buildings/road-straight
+                        Materials: {}
+        -   Entity:
+                Id: 725de3ff-a582-55a0-828a-5c28bdac6406
+                Name: Sidewalk south
+                Components:
+                    12ce8f626b2253469845c83a4e14b8f0: !TransformComponent
+                        Id: e565c49b-9031-5473-9f7a-89272acc4580
+                        Position: {X: 0.0, Y: 0.03, Z: 0.45}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    2417b0ae93d151208dec3d63b19fb03a: !ModelComponent
+                        Id: 403bf1bc-d123-5361-ab5d-3470b44efedd
+                        Model: 8e95c351-be07-5b62-a178-922d15f257e5:CityGen/MarkupLine
+                        IsShadowCaster: false
+                        Materials: {}
+        -   Entity:
+                Id: 813d8c4c-f9f4-599f-9e06-77d68079501a
+                Name: Sidewalk north
+                Components:
+                    554cffda89c553dcb280d1dd45eb5d09: !TransformComponent
+                        Id: 6aac5ffc-868f-5fde-9c72-0193dc1b9eab
+                        Position: {X: 0.0, Y: 0.03, Z: -0.45}
+                        Rotation: {X: 0.0, Y: 0.0, Z: 0.0, W: 1.0}
+                        Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+                        Children: {}
+                    3fe9124797a55d9787996999f59624db: !ModelComponent
+                        Id: d2517273-1d96-5619-8c29-4042f8e58458
+                        Model: 8e95c351-be07-5b62-a178-922d15f257e5:CityGen/MarkupLine
+                        IsShadowCaster: false
+                        Materials: {}

@@ -1246,10 +1246,11 @@ public class RoverMavLinkConnection : AsyncScript
     {
         var packet = createPacket<LocalPositionNedPacket, LocalPositionNedPayload>((payload, t, rb) =>
         {
-            payload.X = -t.Position.Z;
-            payload.Y = t.Position.X;
-            payload.Z = -t.Position.Y;
-            var v = rb.LinearVelocity;
+            var p = t.Position / GpsLoader.Scale;
+            payload.X = -p.Z;
+            payload.Y = p.X;
+            payload.Z = -p.Y;
+            var v = rb.LinearVelocity / GpsLoader.Scale;
             payload.Vx = -v.Z;
             payload.Vy = v.X;
             payload.Vz = -v.Y;
@@ -1265,7 +1266,7 @@ public class RoverMavLinkConnection : AsyncScript
             (payload.Lat, payload.Lon, payload.Alt, payload.RelativeAlt) = 
                 PositionUtils.StrideToMavlink(t.Position);
 
-            var v = rb.LinearVelocity;
+            var v = rb.LinearVelocity / GpsLoader.Scale;
             payload.Vx = (short)(-v.Z * 100);
             payload.Vy = (short)(v.X * 100);
             payload.Vz = (short)(-v.Y * 100);

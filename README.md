@@ -7,7 +7,7 @@ A 3D simulator of a delivery rover, built on the [Stride](https://www.stride3d.n
 The simulator acts as a MAVLink vehicle (system id 1, component id 1):
 
 - **Telemetry and missions.** It exchanges MAVLink with a ground control station such as QGroundControl over UDP, and the rover drives the missions it receives.
-- **Map tiles.** A built-in HTTP tile server renders the simulated map, so QGroundControl can show the simulated world as its map.
+- **Map server.** A built-in HTTP server renders the simulated map, so QGroundControl can show the simulated world as its map, and serves static files such as the generated city in OSM format.
 - **Camera stream.** The rover camera is read back from the GPU, converted to NV12 and streamed as frames over UDP and/or a Hyper-V socket to a consumer (for example a VM running the onboard software).
 
 ## Related projects
@@ -37,9 +37,31 @@ dotnet run --project RoverDeliverySim.Windows
 
 Or open `RoverDeliverySim.slnx` in Visual Studio and run `RoverDeliverySim.Windows` (it is the startup project). The main scene is `RoverDeliverySim.Game/Assets/MainScene.sdscene`.
 
+### Tests
+
+```powershell
+dotnet test RoverDeliverySim.Tests
+```
+
+`PositionTests` check that the same GPS point is the same place for the rover (MAVLink), the city on the scene, the exported map and the map tiles.
+
 ### Map data
 
-The map is loaded from `RoverDeliverySim.Game/Data/muchobor.map.json`. A second file, `Data/muchobor.json`, is git-ignored (TBD: what it contains and where to get it).
+The source geodata (`gis_streets.geojson`, `gis_addresses.geojson`, `osm.json`) lives in `RoverDeliverySim.Game/Data/`, is git-ignored and is downloaded by the script below for the area in `Utils/operational_area.txt`. TBD: the scene loader is being rewritten for these files (city generation work, see `RoverDeliverySim.Game/CityGen/README.md`).
+
+#### Downloading source data for an operational area
+
+`Utils/FetchGisData.cs` downloads the raw source data for an area described by a text file (needs .NET 10 SDK or newer, no project required):
+
+```powershell
+dotnet run Utils/FetchGisData.cs -- Utils/operational_area.txt RoverDeliverySim.Game/Data
+```
+
+- Input: a text file with one `<lat> <lon>` vertex (WGS84) per line, `#` starts a comment line. 3 or more vertices make a polygon (closed automatically), exactly 2 vertices make a bounding box (south-west corner, then north-east corner). `pharmacy: <street> <house number>` lines are used by the city generation, the script ignores them. See `Utils/operational_area.txt` for the example (Muchobor, Wroclaw).
+- Output folder (optional, default: next to the area file): `gis_streets.geojson` and `gis_addresses.geojson` from the Wroclaw GIS (layers `ulice` and `punkty_adresowe`), and `osm.json` from Overpass (highways, buildings, crossings, kerbs, address nodes).
+- Public Overpass servers are sometimes overloaded; the script tries three servers in turn, and if all fail, re-run it later.
+
+The city generation pipeline that uses this data is described in `RoverDeliverySim.Game/CityGen/README.md`.
 
 ### Connecting QGroundControl (MAVLink)
 
@@ -61,6 +83,10 @@ mavproxy --master=udpin:127.0.0.1:14550 --out=udpout:<GCS-IP>:14560
 ### Map tiles in QGroundControl
 
 The simulator serves tiles on `http://localhost:8080/map.png?X={x}&Y={y}&Z={z}`. In QGroundControl, add this as a custom map URL (TBD: exact menu path in the QGC version you use, and whether the HTTP listener needs `netsh http add urlacl` or an elevated run on a fresh machine).
+
+### Static files
+
+The same server gives the files of `wwwroot/static` next to the program at `http://localhost:8080/static/<path>`. The generated city is put there at start: `http://localhost:8080/static/city.osm`, 404 until the city is ready. The server listens on `localhost` only.
 
 ### Camera streaming (optional)
 

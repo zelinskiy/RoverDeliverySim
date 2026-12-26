@@ -1,0 +1,12 @@
+!ProceduralModelAsset
+Id: 8e95c351-be07-5b62-a178-922d15f257e5
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Type: !CubeProceduralModel
+    Size: {X: 1.0, Y: 0.005, Z: 0.015}
+    Scale: {X: 1.0, Y: 1.0, Z: 1.0}
+    UvScale: {X: 1.0, Y: 1.0}
+    LocalOffset: {X: 0.0, Y: 0.0, Z: 0.0}
+    NumberOfTextureCoordinates: 10
+    MaterialInstance:
+        Material: 42935ea2-e07f-5c4e-aa7a-0eed5fa5c61d:CityGen/MarkupSidewalk

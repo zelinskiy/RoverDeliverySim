@@ -24,6 +24,8 @@ namespace RoverDeliverySim;
 public class GpsLoader : AsyncScript
 {
     public (double Lat, double Lon) GpsOrigin { get; } = (51.1041661, 16.9631966);
+    // Scene units in a real metre. The city is smaller than in reality, the rover is not. Everything sent over MAVLink
+    // is in real metres.
     public const float Scale = .5f;
     public const float RoadSetback = 4f; // in real meters
     private const float MaxRoadDistance = 40f; // in real meters
@@ -148,7 +150,7 @@ public class GpsLoader : AsyncScript
 
     private Vector2 ToScene(double lat, double lon)
     {
-        var (x, z) = PositionUtils.StrideFromGeoJson(lat, lon);
+        var (x, z) = PositionUtils.MetresFromGeoJson(lat, lon);
         return new Vector2(x, z) * Scale;
     }
 

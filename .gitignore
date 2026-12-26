@@ -9,3 +9,8 @@ Cache/
 *.sdpkg.user
 *.log
 RoverDeliverySim.Game/Data/muchobor.json
+
+# Source geodata downloaded by Utils/FetchGisData.cs
+RoverDeliverySim.Game/Data/gis_streets.geojson
+RoverDeliverySim.Game/Data/gis_addresses.geojson
+RoverDeliverySim.Game/Data/osm.json

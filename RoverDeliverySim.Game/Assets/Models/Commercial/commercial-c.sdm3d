@@ -1,0 +1,13 @@
+!Model
+Id: cacf9db8-2fb8-5ba4-a897-67553acc7cd1
+SerializedVersion: {Stride: 2.0.0.0}
+Tags: []
+Source: !file ../../../Resources/Models/Commercial/building-c.glb
+Skeleton: null
+PivotPosition: {X: 0.0, Y: 0.0, Z: 0.0}
+Materials:
+    d0f4e44cf34d50b3bd1adb4974ac0782:
+        Name: colormap
+        MaterialInstance:
+            Material: c2e44656-d803-4dd2-908e-b079397d1aa3:Models/Materials/Building
+Modifiers: {}

@@ -34,7 +34,7 @@ internal static class PositionUtils
         return (mx, my);
     }
 
-    // MISSION_ITEM_INT x/y (degE7) -> Stride world position (metres, 1 unit = 1 m)
+    // MISSION_ITEM_INT x/y (degE7) -> Stride world position
     public static Vector3 MavlinkToStride(int latE7, int lonE7, float altMeters = 0f)
     {
         double lat = latE7 / 1e7;
@@ -43,11 +43,15 @@ internal static class PositionUtils
         double north = (lat - SceneOriginGPS.Lat) * MetersPerDeg.Lat;
         double east = (lon - SceneOriginGPS.Lon) * MetersPerDeg.Lon;
 
-        return new Vector3((float)east, altMeters, (float)(-north));
+        return new Vector3((float)east, altMeters, (float)(-north)) * GpsLoader.Scale;
     }
 
     // Reverse: Stride position -> degE7 for sending back
-    public static (int latE7, int lonE7, int altMm, int relAltMm) StrideToMavlink(Vector3 p)
+    public static (int latE7, int lonE7, int altMm, int relAltMm) StrideToMavlink(Vector3 p) =>
+        MetresToMavlink(p / GpsLoader.Scale);
+
+    // Real metres from the origin, in scene axes
+    public static (int latE7, int lonE7, int altMm, int relAltMm) MetresToMavlink(Vector3 p)
     {
         double north = -p.Z;
         double east = p.X;
@@ -66,7 +70,21 @@ internal static class PositionUtils
         );
     }
 
-    public static Vector2 StrideFromGeoJson(double lat, double lon)
+    // The part of the scene (XZ) that a web map tile shows, Min is its north-west corner.
+    public static (Vector2 Min, Vector2 Max) MapTileToStride(int x, int y, int zoom)
+    {
+        return (Corner(x, y), Corner(x + 1, y + 1));
+
+        Vector2 Corner(int cornerX, int cornerY)
+        {
+            var tiles = Math.Pow(2, zoom);
+            var lat = Math.Atan(Math.Sinh(Math.PI * (1 - 2 * cornerY / tiles))) * 180 / Math.PI;
+            return GpsLoader.Scale * MetresFromGeoJson(lat: lat, lon: cornerX / tiles * 360 - 180);
+        }
+    }
+
+    // Real metres from the origin, in scene axes
+    public static Vector2 MetresFromGeoJson(double lat, double lon)
     {
         var X = (float)((lon - SceneOriginGPS.Lon) * MetersPerDeg.Lon);
         var Z = (float)(-(lat - SceneOriginGPS.Lat) * MetersPerDeg.Lat);

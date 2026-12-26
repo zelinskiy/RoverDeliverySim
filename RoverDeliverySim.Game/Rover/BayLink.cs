@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Threading;
-using System.Threading.Tasks;
 using RenodeExternalControl;
 using Stride.Core.Diagnostics;
 
@@ -10,6 +9,8 @@ namespace RoverDeliverySim;
 /// <summary>
 /// Link to the bay (body node) firmware running in Renode, over the External Control protocol.
 /// Firmware outputs arrive on the client's dispatcher thread and are queued; the game thread drains them.
+/// Everything that talks to Renode runs on a thread of its own, because connecting may block for many seconds. The game
+/// thread only leaves the wanted reed state for it and never waits.
 /// Pins follow firmware/bay/README.md (assumed, the schematic names nets only).
 /// </summary>
 public sealed class BayLink : IDisposable
@@ -18,6 +19,13 @@ public sealed class BayLink : IDisposable
     {
         Open,
         Close,
+    }
+
+    private enum ReedState
+    {
+        Unknown,
+        Open,
+        Closed,
     }
 
     private const string MachineName = "bay";
@@ -35,16 +43,19 @@ public sealed class BayLink : IDisposable
     private readonly int _port;
     private readonly ConcurrentQueue<HatchRequest> _requests = new();
     private readonly CancellationTokenSource _cts = new();
-    private readonly object _sync = new();
+    private readonly AutoResetEvent _reedChanged = new(initialState: false);
+    private volatile ReedState _reed = ReedState.Unknown;
+
+    // Only the link thread touches these.
     private RenodeClient? _client;
     private GpioPort? _reedPort;
-    private bool? _reedClosed;
+    private ReedState _sentReed = ReedState.Unknown;
 
     public BayLink(string host, int port)
     {
         _host = host;
         _port = port;
-        _ = Task.Run(ConnectLoop);
+        new Thread(Run) { IsBackground = true, Name = nameof(BayLink) }.Start();
     }
 
     public bool TryDequeue(out HatchRequest request) => _requests.TryDequeue(out request);
@@ -52,40 +63,40 @@ public sealed class BayLink : IDisposable
     /// <summary>HAT_CLOSED_IN has a pull-up: low = closed. Sent again after a reconnect.</summary>
     public void SetReedClosed(bool closed)
     {
-        lock (_sync)
-        {
-            if (_reedClosed == closed && _reedPort != null) return;
-            _reedClosed = closed;
-            if (_reedPort == null) return;
-            try
-            {
-                _reedPort.SetState(ReedPin, state: !closed);
-            }
-            catch (Exception ex)
-            {
-                Log.Warning($"Renode: reed write failed: {ex.Message}");
-                Drop();
-            }
-        }
+        var state = closed ? ReedState.Closed : ReedState.Open;
+        if (_reed == state) return;
+        _reed = state;
+        _reedChanged.Set();
     }
 
-    private async Task ConnectLoop()
+    private void Run()
     {
-        while (!_cts.IsCancellationRequested)
+        var token = _cts.Token;
+        while (!token.IsCancellationRequested)
         {
-            lock (_sync)
-            {
-                if (_client == null) TryConnect();
-                else Probe();
-            }
-            try
-            {
-                await Task.Delay(RetryDelay, _cts.Token);
-            }
-            catch (TaskCanceledException)
-            {
-                return;
-            }
+            if (_client == null) TryConnect();
+            else Probe();
+            SendReed();
+            WaitHandle.WaitAny([_reedChanged, token.WaitHandle], RetryDelay);
+        }
+        Drop();
+        _reedChanged.Dispose();
+        _cts.Dispose();
+    }
+
+    private void SendReed()
+    {
+        var state = _reed;
+        if (_reedPort == null || state == _sentReed) return;
+        try
+        {
+            _reedPort.SetState(ReedPin, state: state == ReedState.Open);
+            _sentReed = state;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"Renode: reed write failed: {ex.Message}");
+            Drop();
         }
     }
 
@@ -106,7 +117,6 @@ public sealed class BayLink : IDisposable
             });
             _reedPort = machine.GetGpioPort(ReedPort);
             _client = client;
-            if (_reedClosed is { } closed) _reedPort.SetState(ReedPin, state: !closed);
             Log.Info($"Renode: connected to {_host}:{_port}, machine '{MachineName}'");
         }
         catch (Exception ex)
@@ -136,12 +146,9 @@ public sealed class BayLink : IDisposable
         _client?.Dispose();
         _client = null;
         _reedPort = null;
+        _sentReed = ReedState.Unknown;
     }
 
-    public void Dispose()
-    {
-        _cts.Cancel();
-        lock (_sync) Drop();
-        _cts.Dispose();
-    }
+    /// <summary>Does not wait for the thread, it may be in the middle of connecting.</summary>
+    public void Dispose() => _cts.Cancel();
 }

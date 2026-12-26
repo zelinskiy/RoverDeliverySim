@@ -59,7 +59,8 @@ public class RoverController : SyncScript
         _rigidBody = Entity.Get<RigidbodyComponent>();
         if (_rigidBody != null)
         {
-            _rigidBody.AngularFactor = new Vector3(0, 1, 0);
+            // Only the code below turns the rover, never friction or collisions
+            _rigidBody.AngularFactor = Vector3.Zero;
         }
         NavNetworkPoints = NavNetwork.GetChildren().ToList();
         if (NavNetworkPoints.Count < 2)
@@ -378,24 +379,17 @@ public class RoverController : SyncScript
         currentDirection.Normalize();
 
         float dot = Vector3.Dot(currentDirection, toTarget);
+        float angle = MathF.Atan2(Vector3.Cross(currentDirection, toTarget).Y, dot);
 
-        if (dot > angleTolerance)
-        {
-            // Facing the target: drive forward
-            _rigidBody.AngularVelocity = Vector3.Zero;
-            Vector3 driveVel = currentDirection * MoveSpeed;
-            driveVel.Y = _rigidBody.LinearVelocity.Y;
-            _rigidBody.LinearVelocity = driveVel;
-        }
-        else
-        {
-            // Turn in place
-            Vector3 cross = Vector3.Cross(currentDirection, toTarget);
-            _rigidBody.LinearVelocity = new Vector3(0, _rigidBody.LinearVelocity.Y, 0);
-            Vector3 angularVel = _rigidBody.AngularVelocity;
-            // Target exactly behind: cross.Y == 0, so pick a side
-            angularVel.Y = (cross.Y >= 0 ? 1f : -1f) * TurnSpeed;
-            _rigidBody.AngularVelocity = angularVel;
-        }
+        // On a slow frame the full speed would jump over the target or its direction, and the rover would spin around it
+        float frameTime = MathF.Max((float)Game.UpdateTime.Elapsed.TotalSeconds, 1e-3f);
+        float turnSpeed = Math.Clamp(angle / frameTime, -TurnSpeed, TurnSpeed);
+        // Turn in place until the rover faces the target
+        float moveSpeed = dot > angleTolerance ? Math.Min(MoveSpeed, distance / frameTime) : 0f;
+
+        _rigidBody.AngularVelocity = new Vector3(0, turnSpeed, 0);
+        Vector3 driveVel = currentDirection * moveSpeed;
+        driveVel.Y = _rigidBody.LinearVelocity.Y;
+        _rigidBody.LinearVelocity = driveVel;
     }
 }

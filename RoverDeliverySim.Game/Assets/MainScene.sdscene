@@ -554,7 +554,7 @@ Hierarchy:
                         UseCustomAspectRatio: true
                         AspectRatio: 1.0
                         Slot: aa64ca60-45ba-479a-9a64-0944ddf82284
-                    98afab4472ecc31c53364582174f5760: !RoverDeliverySim.TileServer,RoverDeliverySim.Game
+                    98afab4472ecc31c53364582174f5760: !RoverDeliverySim.MapServer,RoverDeliverySim.Game
                         Id: 7537d606-1912-4ec1-9cd6-ffb0b0b1aad0
                     6c258eae4f0a9ad24d312af557cc04ee: !RoverDeliverySim.SaveMapImageScript,RoverDeliverySim.Game
                         Id: b273f6ae-5766-4134-89be-5769442b586c

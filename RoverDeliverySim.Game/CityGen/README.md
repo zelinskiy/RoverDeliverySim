@@ -14,9 +14,8 @@ City generation pipeline. One file per stage, namespace `RoverDeliverySim.CityGe
 3. `OsmOverlay`: adds driveways, footpaths and crossings from OpenStreetMap, see "Paths from OpenStreetMap". Runs after the transforms of stage 2, which only know roads.
 4. `ScenePlacement`: turns the graph into tiles, junctions and houses with exact positions and reports what does not fit, see "Placement". Houses are replaced by models (`HouseFitter`) but not moved.
 5. `CityRepair`: builds one connected footway network from the placed tiles and OpenStreetMap paths and links the door of every address to it, see "Footway network".
-6. `OsmExport`: writes the generated city to `Data/city.osm` next to the program, see "Exported map".
-7. `OsmServer`: static content server for the generated layout.
-8. `CityBuilder`: the only Stride-dependent class. A script on the `City` entity of `MainScene`: runs stages 1 to 6 at start and adds the result as children of its entity, at half of the real size (`GpsLoader.Scale`): one scene unit is 2 real metres. The rover model is not scaled. MAVLink positions and speeds are converted to real metres, so the GPS positions of the rover fit the city. Paths of the footway network are drawn with suburban models: `path-long` for footpaths and ways to a door (1.6 m wide), `driveway-long` for driveways (2.9 m wide). Sidewalks and crossings are parts of the road tiles. As soon as the city is ready, the hand-made test block (all of it is under the `TestBlock` entity) is removed from the running scene, the scene file keeps it. The `Ground` entity stays, the rover stands on its collider.
+6. `OsmExport`: writes the generated city to `wwwroot/static/city.osm` next to the program, see "Exported map".
+7. `CityBuilder`: the only Stride-dependent class. A script on the `City` entity of `MainScene`: runs stages 1 to 6 at start and adds the result as children of its entity, at half of the real size (`GpsLoader.Scale`): one scene unit is 2 real metres. The rover model is not scaled. MAVLink positions and speeds are converted to real metres, so the GPS positions of the rover fit the city. Paths of the footway network are drawn with suburban models: `path-long` for footpaths and ways to a door (1.6 m wide), `driveway-long` for driveways (2.9 m wide). Sidewalks and crossings are parts of the road tiles. As soon as the city is ready, the hand-made test block (all of it is under the `TestBlock` entity) is removed from the running scene, the scene file keeps it. The `Ground` entity stays, the rover stands on its collider.
 
 ## Which buildings are houses
 
@@ -85,7 +84,7 @@ The strip widths are those of the kenney road tile.
 
 ## Exported map
 
-`city.osm` is OSM XML 0.6 with real GPS coordinates. It is written again every time the city is generated. All ids are negative and the file has `upload="never"`: this is an invented city, it must not get into OpenStreetMap.
+`city.osm` is OSM XML 0.6 with real GPS coordinates. It is written again every time the city is generated and is served by `MapServer` at `http://localhost:8080/static/city.osm`, which answers 404 until the city is ready. All ids are negative and the file has `upload="never"`: this is an invented city, it must not get into OpenStreetMap.
 
 | Object | Tags |
 | --- | --- |

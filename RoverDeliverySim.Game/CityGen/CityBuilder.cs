@@ -114,6 +114,10 @@ public class CityBuilder : AsyncScript
     {
         var data = Path.Combine(AppContext.BaseDirectory, "Data");
         var osmPath = Path.Combine(data, "osm.json");
+        var cityPath = Path.Combine(MapServer.StaticDir, "city.osm");
+        // The city of the previous start must not be served while this one is being built.
+        Directory.CreateDirectory(MapServer.StaticDir);
+        File.Delete(cityPath);
         var area = OperationalArea.Load(Path.Combine(data, "operational_area.txt"));
         var graph = await CityMapImporter.ImportAsync(
             gisStreetsPath: Path.Combine(data, "gis_streets.geojson"),
@@ -133,12 +137,15 @@ public class CityBuilder : AsyncScript
         var footways = CityRepair.Repair(graph, layout, area, markup);
         try
         {
+            // The server never sees a half-written file.
+            var draftPath = Path.Combine(data, "city.osm.tmp");
             OsmExport.Write(
-                path: Path.Combine(data, "city.osm"),
+                path: draftPath,
                 graph: graph,
                 layout: layout,
                 footways: footways,
                 area: area);
+            File.Move(draftPath, cityPath, overwrite: true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

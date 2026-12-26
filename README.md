@@ -7,7 +7,7 @@ A 3D simulator of a delivery rover, built on the [Stride](https://www.stride3d.n
 The simulator acts as a MAVLink vehicle (system id 1, component id 1):
 
 - **Telemetry and missions.** It exchanges MAVLink with a ground control station such as QGroundControl over UDP, and the rover drives the missions it receives.
-- **Map tiles.** A built-in HTTP tile server renders the simulated map, so QGroundControl can show the simulated world as its map.
+- **Map server.** A built-in HTTP server renders the simulated map, so QGroundControl can show the simulated world as its map, and serves static files such as the generated city in OSM format.
 - **Camera stream.** The rover camera is read back from the GPU, converted to NV12 and streamed as frames over UDP and/or a Hyper-V socket to a consumer (for example a VM running the onboard software).
 
 ## Related projects
@@ -83,6 +83,10 @@ mavproxy --master=udpin:127.0.0.1:14550 --out=udpout:<GCS-IP>:14560
 ### Map tiles in QGroundControl
 
 The simulator serves tiles on `http://localhost:8080/map.png?X={x}&Y={y}&Z={z}`. In QGroundControl, add this as a custom map URL (TBD: exact menu path in the QGC version you use, and whether the HTTP listener needs `netsh http add urlacl` or an elevated run on a fresh machine).
+
+### Static files
+
+The same server gives the files of `wwwroot/static` next to the program at `http://localhost:8080/static/<path>`. The generated city is put there at start: `http://localhost:8080/static/city.osm`, 404 until the city is ready. The server listens on `localhost` only.
 
 ### Camera streaming (optional)
 
